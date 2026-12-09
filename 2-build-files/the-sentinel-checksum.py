@@ -28,7 +28,7 @@ print("Encryption = ", encrypt)
 
 data_block = bytearray()
 
-the_sentinel_file = open("versions/c64/3-assembled-output/gma3.unprot.bin", "rb")
+the_sentinel_file = open("3-assembled-output/gma3.unprot.bin", "rb")
 data_block.extend(the_sentinel_file.read())
 the_sentinel_file.close()
 
@@ -44,7 +44,7 @@ if encrypt:
 
 # Write output file for gma3
 
-output_file = open("versions/c64/3-assembled-output/gma3.bin", "wb")
+output_file = open("3-assembled-output/gma3.bin", "wb")
 output_file.write(data_block)
 output_file.close()
 
