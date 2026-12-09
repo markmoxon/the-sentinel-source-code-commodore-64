@@ -30588,50 +30588,311 @@ LCC00 = $CC00
  EQUB %00000000
  EQUB %00000000
 
-.L82E8
+.closeBracket
 
- EQUB $3E, $06, $06, $06, $06, $06, $3E, $00
- EQUB $18, $3C, $66, $42, $00, $00, $00, $00
+ EQUB %00111110         ; ASCII 93 ($5D), replaced by rightArrow
+ EQUB %00000110
+ EQUB %00000110
+ EQUB %00000110
+ EQUB %00000110
+ EQUB %00000110
+ EQUB %00111110
+ EQUB %00000000
 
-.L82F8
+ EQUB %00011000
+ EQUB %00111100
+ EQUB %01100110
+ EQUB %01000010
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00000000
 
- EQUB $00, $00, $00, $00, $00, $00, $00, $FF
- EQUB $1C, $36, $30, $7C, $30, $30, $7E, $00
- EQUB $00, $00, $3C, $06, $3E, $66, $3E, $00
- EQUB $60, $60, $7C, $66, $66, $66, $7C, $00
- EQUB $00, $00, $3C, $66, $60, $66, $3C, $00
- EQUB $06, $06, $3E, $66, $66, $66, $3E, $00
- EQUB $00, $00, $3C, $66, $7E, $60, $3C, $00
- EQUB $1C, $30, $30, $7C, $30, $30, $30, $00
- EQUB $00, $00, $3E, $66, $66, $3E, $06, $3C
- EQUB $60, $60, $7C, $66, $66, $66, $66, $00
- EQUB $18, $00, $38, $18, $18, $18, $3C, $00
- EQUB $18, $00, $38, $18, $18, $18, $18, $70
- EQUB $60, $60, $66, $6C, $78, $6C, $66, $00
- EQUB $38, $18, $18, $18, $18, $18, $3C, $00
- EQUB $00, $00, $36, $7F, $6B, $6B, $63, $00
- EQUB $00, $00, $7C, $66, $66, $66, $66, $00
- EQUB $00, $00, $3C, $66, $66, $66, $3C, $00
- EQUB $00, $00, $7C, $66, $66, $7C, $60, $60
- EQUB $00, $00, $3E, $66, $66, $3E, $06, $07
- EQUB $00, $00, $6C, $76, $60, $60, $60, $00
- EQUB $00, $00, $3E, $60, $3C, $06, $7C, $00
- EQUB $30, $30, $7C, $30, $30, $30, $1C, $00
- EQUB $00, $00, $66, $66, $66, $66, $3E, $00
- EQUB $00, $00, $66, $66, $66, $3C, $18, $00
- EQUB $00, $00, $63, $6B, $6B, $7F, $36, $00
- EQUB $00, $00, $66, $3C, $18, $3C, $66, $00
- EQUB $00, $00, $66, $66, $66, $3E, $06, $3C
- EQUB $00, $00, $7E, $0C, $18, $30, $7E, $00
+.underline
 
-.L83D8
+ EQUB %00000000         ; ASCII 95 ($5F), replaced by hyphen
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %11111111
 
- EQUB $0C, $18, $18, $70, $18, $18, $0C, $00
+ EQUB %00011100
+ EQUB %00110110
+ EQUB %00110000
+ EQUB %01111100
+ EQUB %00110000
+ EQUB %00110000
+ EQUB %01111110
+ EQUB %00000000
 
-.L83E0
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00111100
+ EQUB %00000110
+ EQUB %00111110
+ EQUB %01100110
+ EQUB %00111110
+ EQUB %00000000
 
- EQUB $18, $18, $18, $00, $18, $18, $18, $00
- EQUB $30, $18, $18, $0E, $18, $18, $30, $00
+ EQUB %01100000
+ EQUB %01100000
+ EQUB %01111100
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %01111100
+ EQUB %00000000
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00111100
+ EQUB %01100110
+ EQUB %01100000
+ EQUB %01100110
+ EQUB %00111100
+ EQUB %00000000
+
+ EQUB %00000110
+ EQUB %00000110
+ EQUB %00111110
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %00111110
+ EQUB %00000000
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00111100
+ EQUB %01100110
+ EQUB %01111110
+ EQUB %01100000
+ EQUB %00111100
+ EQUB %00000000
+
+ EQUB %00011100
+ EQUB %00110000
+ EQUB %00110000
+ EQUB %01111100
+ EQUB %00110000
+ EQUB %00110000
+ EQUB %00110000
+ EQUB %00000000
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00111110
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %00111110
+ EQUB %00000110
+ EQUB %00111100
+
+ EQUB %01100000
+ EQUB %01100000
+ EQUB %01111100
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %00000000
+
+ EQUB %00011000
+ EQUB %00000000
+ EQUB %00111000
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %00111100
+ EQUB %00000000
+
+ EQUB %00011000
+ EQUB %00000000
+ EQUB %00111000
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %01110000
+
+ EQUB %01100000
+ EQUB %01100000
+ EQUB %01100110
+ EQUB %01101100
+ EQUB %01111000
+ EQUB %01101100
+ EQUB %01100110
+ EQUB %00000000
+
+ EQUB %00111000
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %00111100
+ EQUB %00000000
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00110110
+ EQUB %01111111
+ EQUB %01101011
+ EQUB %01101011
+ EQUB %01100011
+ EQUB %00000000
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %01111100
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %00000000
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00111100
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %00111100
+ EQUB %00000000
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %01111100
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %01111100
+ EQUB %01100000
+ EQUB %01100000
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00111110
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %00111110
+ EQUB %00000110
+ EQUB %00000111
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %01101100
+ EQUB %01110110
+ EQUB %01100000
+ EQUB %01100000
+ EQUB %01100000
+ EQUB %00000000
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00111110
+ EQUB %01100000
+ EQUB %00111100
+ EQUB %00000110
+ EQUB %01111100
+ EQUB %00000000
+
+ EQUB %00110000
+ EQUB %00110000
+ EQUB %01111100
+ EQUB %00110000
+ EQUB %00110000
+ EQUB %00110000
+ EQUB %00011100
+ EQUB %00000000
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %00111110
+ EQUB %00000000
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %00111100
+ EQUB %00011000
+ EQUB %00000000
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %01100011
+ EQUB %01101011
+ EQUB %01101011
+ EQUB %01111111
+ EQUB %00110110
+ EQUB %00000000
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %01100110
+ EQUB %00111100
+ EQUB %00011000
+ EQUB %00111100
+ EQUB %01100110
+ EQUB %00000000
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %01100110
+ EQUB %00111110
+ EQUB %00000110
+ EQUB %00111100
+
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %01111110
+ EQUB %00001100
+ EQUB %00011000
+ EQUB %00110000
+ EQUB %01111110
+ EQUB %00000000
+
+.openCurlyBracket
+
+ EQUB %00001100         ; ASCII 123 ($7B), replaced by chessBoard
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %01110000
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %00001100
+ EQUB %00000000
+
+.verticalBar
+
+ EQUB %00011000         ; ASCII 124 ($7C), replaced by chessBoardEnd
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %00000000
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %00000000
+
+ EQUB %00110000
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %00001110
+ EQUB %00011000
+ EQUB %00011000
+ EQUB %00110000
+ EQUB %00000000
+
  EQUB $FB, $00, $00, $00, $00, $00, $00, $00
  EQUB $30, $18, $0C, $06, $0C, $18, $30, $00
 
@@ -33283,102 +33544,197 @@ LCC00 = $CC00
 
  CLI                    ; Enable interrupts again
 
- JSR sub_C89C5
- JSR sub_C8A22
- JSR sub_C8A36
- JSR sub_C8A03
+ JSR UpdateFont         ; Replace four character definitions in the BBC Micro
+                        ; font with new definitions
 
- LDA #8
- STA SID+$04
- STA SID+$0B
- STA SID+$12
- LDA #$0F
- STA SID+$18
- LDA #0
- STA SID+$15
+ JSR sub_C8A22          ; ???
+
+ JSR sub_C8A36          ; ???
+
+ JSR sub_C8A03          ; ???
+
+ LDA #%00001000         ; Set SID register $04 (the voice control register for
+ STA SID+$04            ; voice 1) to control the voice as follows:
+                        ;
+                        ;   * Bit 0: 0 = voice off, release cycle
+                        ;
+                        ;   * Bit 1 clear = synchronization disabled
+                        ;
+                        ;   * Bit 2 clear = ring modulation disabled
+                        ;
+                        ;   * Bit 3 set = disable voice, reset noise generator
+                        ;
+                        ;   * Bit 4 clear = triangle waveform disabled
+                        ;
+                        ;   * Bit 5 clear = saw waveform disabled
+                        ;
+                        ;   * Bit 6 clear = square waveform disabled
+                        ;
+                        ;   * Bit 7 clear = noise waveform disabled
+                        ;
+                        ; So this disables voice 1
+
+ STA SID+$0B            ; Set SID register $0B (the voice control register for
+                        ; voice 2) to disable voice 2
+
+ STA SID+$12            ; Set SID register $12 (the voice control register for
+                        ; voice 3) to disable voice 3
+
+ LDA #%00001111         ; Set SID register $18 to control the sound as follows:
+ STA SID+$18            ;
+                        ;   * Bits 0-3: set the volume to 15 (maximum)
+                        ;
+                        ;   * Bit 4 clear: disable the low-pass filter
+                        ;
+                        ;   * Bit 5 clear: disable the bandpass filter
+                        ;
+                        ;   * Bit 6 clear: disable the high-pass filter
+                        ;
+                        ;   * Bit 7 clear: enable voice 3
+
+ LDA #0                 ; Zero SID registers $15 and $16 to set the filter
+ STA SID+$15            ; cut-off frequency to zero
  STA SID+$16
- STA SID+$17
+
+ STA SID+$17            ; Zero SID register $17 to set the filter control as
+                        ; follows:
+                        ;
+                        ;   * Bit 0 set: voice 1 not filtered
+                        ;
+                        ;   * Bit 1 set: voice 2 not filtered
+                        ;
+                        ;   * Bit 2 set: voice 3 not filtered
+                        ;
+                        ;   * Bit 3 set: external voice not filtered
+                        ;
+                        ;   * Bits 4-7: zero filter resonance
 
  RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
-;       Name: sub_C89C5
+;       Name: UpdateFont
 ;       Type: Subroutine
 ;   Category: Setup
-;    Summary: ???
+;    Summary: Replace four character definitions in the BBC Micro font with new
+;             definitions
 ;
 ; ******************************************************************************
 
-.sub_C89C5
+.UpdateFont
 
- LDX #7                                 ; 89C5: A2 07       ..
+ LDX #7                 ; Each character definition in the font consists of
+                        ; eight bytes, one for each pixel row, so set a byte
+                        ; counter in X
 
-.loop_C89C7
+.upfn1
 
- LDA L89E3,X                            ; 89C7: BD E3 89    ...
- STA L82E8,X                            ; 89CA: 9D E8 82    ...
- LDA L89EB,X                            ; 89CD: BD EB 89    ...
- STA L82F8,X                            ; 89D0: 9D F8 82    ...
- LDA L89F3,X                            ; 89D3: BD F3 89    ...
- STA L83D8,X                            ; 89D6: 9D D8 83    ...
- LDA L89FB,X                            ; 89D9: BD FB 89    ...
- STA L83E0,X                            ; 89DC: 9D E0 83    ...
- DEX                                    ; 89DF: CA          .
- BPL loop_C89C7                         ; 89E0: 10 E5       ..
- RTS                                    ; 89E2: 60          `
+ LDA rightArrow,X       ; Set the X-th byte of the close square bracket
+ STA closeBracket,X     ; character definition to the X-th byte of the right
+                        ; arrow character definition
+
+ LDA hyphen,X           ; Set the X-th byte of the underline character
+ STA underline,X        ; definition to the X-th byte of the hyphen character
+                        ; definition
+
+ LDA chessBoard,X       ; Set the X-th byte of the open curly bracket character
+ STA openCurlyBracket,X ; definition to the X-th byte of the chess board
+                        ; character definition ???
+
+ LDA chessBoardEnd,X    ; Set the X-th byte of the vertical bar character
+ STA verticalBar,X      ; definition to the X-th byte of the chess board end
+                        ; character definition ???
+
+ DEX                    ; Decrement the byte counter
+
+ BPL upfn1              ; Loop back until we have set all eight rows of each
+                        ; character definition
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
-;       Name: L89E3
+;       Name: rightArrow
 ;       Type: Variable
-;   Category: Setup
-;    Summary: ???
+;   Category: Text
+;    Summary: A replacement character definition for the close square bracket
+;             character in the BBC Micro font at ASCII 93 ($5D)
 ;
 ; ******************************************************************************
 
-.L89E3
+.rightArrow
 
- EQUB $00, $08, $04, $3E, $04, $08, $00, $00
+ EQUB %00000000
+ EQUB %00001000
+ EQUB %00000100
+ EQUB %00111110
+ EQUB %00000100
+ EQUB %00001000
+ EQUB %00000000
+ EQUB %00000000
 
 ; ******************************************************************************
 ;
-;       Name: L89EB
+;       Name: hyphen
 ;       Type: Variable
-;   Category: Setup
-;    Summary: ???
+;   Category: Text
+;    Summary: A replacement character definition for the underline character in
+;             the BBC Micro font at ASCII 95 ($5F)
 ;
 ; ******************************************************************************
 
-.L89EB
+.hyphen
 
- EQUB $00, $00, $00, $7C, $00, $00, $00, $00
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %01111100
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00000000
 
 ; ******************************************************************************
 ;
-;       Name: L89F3
+;       Name: chessBoard
 ;       Type: Variable
-;   Category: Setup
-;    Summary: ???
+;   Category: Text
+;    Summary: A replacement character definition for the open curly bracket
+;             character in the BBC Micro font at ASCII 123 ($7B)
 ;
 ; ******************************************************************************
 
-.L89F3
+.chessBoard
 
- EQUB $F0, $F0, $0F, $0F, $0F, $F0, $F0, $00
+ EQUB %11110000
+ EQUB %11110000
+ EQUB %00001111
+ EQUB %00001111
+ EQUB %00001111
+ EQUB %11110000
+ EQUB %11110000
+ EQUB %00000000
 
 ; ******************************************************************************
 ;
-;       Name: L89FB
+;       Name: chessBoardEnd
 ;       Type: Variable
-;   Category: Setup
-;    Summary: ???
+;   Category: Text
+;    Summary: A replacement character definition for the vertical bar character
+;             in the BBC Micro font at ASCII 124 ($7C)
 ;
 ; ******************************************************************************
 
-.L89FB
+.chessBoardEnd
 
- EQUB $F0, $F0, $00, $00, $00, $F0, $F0, $00
+ EQUB %11110000
+ EQUB %11110000
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %11110000
+ EQUB %11110000
+ EQUB %00000000
 
 ; ******************************************************************************
 ;
@@ -33391,20 +33747,20 @@ LCC00 = $CC00
 
 .sub_C8A03
 
- LDA #0                                 ; 8A03: A9 00       ..
- STA VIC+$20                              ; 8A05: 8D 20 D0    . .
- SEI                                    ; 8A08: 78          x
- LDA CIA2+$02                              ; 8A09: AD 02 DD    ...
- ORA #3                                 ; 8A0C: 09 03       ..
- STA CIA2+$02                              ; 8A0E: 8D 02 DD    ...
- LDA CIA2                              ; 8A11: AD 00 DD    ...
- AND #$FC                               ; 8A14: 29 FC       ).
- ORA #2                                 ; 8A16: 09 02       ..
- STA CIA2                              ; 8A18: 8D 00 DD    ...
- LDA #$78 ; 'x'                         ; 8A1B: A9 78       .x
- STA VIC+$18                              ; 8A1D: 8D 18 D0    ...
- CLI                                    ; 8A20: 58          X
- RTS                                    ; 8A21: 60          `
+ LDA #0
+ STA VIC+$20
+ SEI
+ LDA CIA2+$02
+ ORA #3
+ STA CIA2+$02
+ LDA CIA2
+ AND #$FC
+ ORA #2
+ STA CIA2
+ LDA #$78
+ STA VIC+$18
+ CLI
+ RTS
 
 ; ******************************************************************************
 ;
@@ -33417,8 +33773,9 @@ LCC00 = $CC00
 
 .sub_C8A22
 
- LDX #0                                 ; 8A22: A2 00       ..
- LDA #$0D                               ; 8A24: A9 0D       ..
+ LDX #0
+
+ LDA #$0D
 
 .loop_C8A26
 
@@ -33426,9 +33783,12 @@ LCC00 = $CC00
  STA COLOUR_RAM+256,X
  STA COLOUR_RAM+512,X
  STA COLOUR_RAM+768,X
- DEX                                    ; 8A32: CA          .
- BNE loop_C8A26                         ; 8A33: D0 F1       ..
- RTS                                    ; 8A35: 60          `
+
+ DEX                    ; Decrement the byte counter
+
+ BNE loop_C8A26
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
@@ -33441,28 +33801,28 @@ LCC00 = $CC00
 
 .sub_C8A36
 
- LDA #6                                 ; 8A36: A9 06       ..
- STA VIC+$21                              ; 8A38: 8D 21 D0    .!.
- LDA #0                                 ; 8A3B: A9 00       ..
- STA VIC+$22                              ; 8A3D: 8D 22 D0    .".
- LDA #1                                 ; 8A40: A9 01       ..
- STA VIC+$23                              ; 8A42: 8D 23 D0    .#.
- LDX #0                                 ; 8A45: A2 00       ..
+ LDA #6
+ STA VIC+$21
+ LDA #0
+ STA VIC+$22
+ LDA #1
+ STA VIC+$23
+ LDX #0
 
 .loop_C8A47
 
- TXA                                    ; 8A47: 8A          .
- STA L5C00,X                            ; 8A48: 9D 00 5C    ..\
- STA L5D00,X                            ; 8A4B: 9D 00 5D    ..]
- STA L5E00,X                            ; 8A4E: 9D 00 5E    ..^
- STA L5F00,X                            ; 8A51: 9D 00 5F    .._
- STA L5800,X                            ; 8A54: 9D 00 58    ..X
- STA L5900,X                            ; 8A57: 9D 00 59    ..Y
- STA L5A00,X                            ; 8A5A: 9D 00 5A    ..Z
- STA L5B00,X                            ; 8A5D: 9D 00 5B    ..[
- DEX                                    ; 8A60: CA          .
- BNE loop_C8A47                         ; 8A61: D0 E4       ..
- RTS                                    ; 8A63: 60          `
+ TXA
+ STA L5C00,X
+ STA L5D00,X
+ STA L5E00,X
+ STA L5F00,X
+ STA L5800,X
+ STA L5900,X
+ STA L5A00,X
+ STA L5B00,X
+ DEX
+ BNE loop_C8A47
+ RTS
 
  EQUB $60               ; This byte appears to be unused
 
