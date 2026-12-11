@@ -4,27 +4,15 @@ L5780 = $5780
 L5F80 = $5F80
 L6780 = $6780
 
-L4A50 = $4A50
-L4A5C = $4A5C
-L4F51 = $4F51
-L5049 = $5049
-
 L7C00 = $7C00
 L7D90 = $7D90
 L7DA0 = $7DA0
 L7DB0 = $7DB0
 L7E58 = $7E58
 L7F20 = $7F20
-L7F98 = $7F98
 L7FE8 = $7FE8
 
 LCC00 = $CC00
-
- SCREEN_RAM = $5800
- COLOUR_RAM = $D800
-
- IRQHandlerSID2 = $FFC2
- IRQHandlerSID1 = $FFC5
 
 ; ******************************************************************************
 ;
@@ -96,6 +84,8 @@ LCC00 = $CC00
                         ; memory-mapped to the 29 bytes from $D400 to $D41C (see
                         ; page 461 of the Programmer's Reference Guide)
 
+ COLOUR_RAM = $D800     ; The address of colour RAM for multicolour mode
+
  CIA1 = $DC00           ; Registers for the CIA1 I/O interface chip, which
                         ; are memory-mapped to the 16 bytes from $DC00 to $DC0F
                         ; (see page 428 of the Programmer's Reference Guide)
@@ -104,35 +94,27 @@ LCC00 = $CC00
                         ; are memory-mapped to the 16 bytes from $DD00 to $DD0F
                         ; (see page 428 of the Programmer's Reference Guide)
 
- KERNALSETMSG = $FF90   ; The Kernal function to control Kernal messages
+ IRQHandlerSID2 = $FFC2 ; The address of the vector that we use for the second
+                        ; SID routine that's called by the interrupt handler
 
- KERNALSETLFS = $FFBA   ; The Kernal function to set the logical, first, and
-                        ; second addresses for file access
+ IRQHandlerSID1 = $FFC5 ; The address of the vector that we use for the first
+                        ; SID routine that's called by the interrupt handler
 
- KERNALSETNAM = $FFBD   ; The Kernal function to set a filename
+ OSRDCH = $FFE0         ; The address for the BBC Micro's OSRDCH routine, which
+                        ; we implement on the Commodore 64 with the HandleOSRDCH
+                        ; routine
 
- KERNALOPEN = $FFC0     ; The Kernal function to open a logical file
+ OSWRCH = $FFEE         ; The address for the BBC Micro's OSWRCH routine, which
+                        ; we implement on the Commodore 64 with the HandleOSWRCH
+                        ; routine
 
- KERNALCHKOUT = $FFC9   ; The Kernal function to open a file
+ OSBYTE = $FFF4         ; The address for the BBC Micro's OSBYTE routine, which
+                        ; we implement on the Commodore 64 with the HandleOSBYTE
+                        ; routine
 
- KERNALCLRCHN = $FFCC   ; The Kernal function to clear I/O channels
-
- KERNALCHROUT = $FFD2   ; The Kernal function to print characters
-
- KERNALGETIN = $FFE4    ; The Kernal function to read a byte from the default
-                        ; input
-
- KERNALCLALL = $FFE7    ; The Kernal function to clear the file table
-
- KERNALLOAD = $FFD5     ; The Kernal function to load a file from a device
-
- OSRDCH = $FFE0         ; The address for the BBC Micro's OSRDCH routine
-
- OSWRCH = $FFEE         ; The address for the BBC Micro's OSWRCH routine
-
- OSBYTE = $FFF4         ; The address for the BBC Micro's OSBYTE routine
-
- OSWORD = $FFF1         ; The address for the BBC Micro's OSWORD routine
+ OSWORD = $FFF1         ; The address for the BBC Micro's OSWORD routine, which
+                        ; we implement on the Commodore 64 with the HandleOSWORD
+                        ; routine
 
 ; ******************************************************************************
 ;
@@ -7209,7 +7191,7 @@ LCC00 = $CC00
  STA L0094
  STA L0095
 
- JSR sub_C9AC6          ; ???
+ JSR SetCharacters7C00  ; ???
 
  CLI                    ; Re-enable interrupts
 
@@ -30028,83 +30010,205 @@ LCC00 = $CC00
 
  CLI                    ; Re-enable interrupts
 
- LDX #0                 ; ???
- LDA #0
+                        ; We now set up page $7000 for storing the game's four
+                        ; sprite definitions, so we start by zeroing the entire
+                        ; page
+
+ LDX #0                 ; Set a counter in X to count 256 bytes
+
+ LDA #0                 ; Set A = 0 to use when zeroing the page
 
 .entr1
 
- STA $7000,X
- DEX
- BNE entr1
- LDA #$C0
- STA $7FF8
- LDA #$C1
- STA $7FF9
- LDA #$C2
- STA $7FFA
- LDA #$C3
- STA $7FFB
- LDA #$20
+ STA $7000,X            ; Zero the X-th byte of the page at $7000
+
+ DEX                    ; Decrement the byte counter
+
+ BNE entr1              ; Loop back until we have zeroed the whole page from
+                        ; $7000 to $7FFF
+
+                        ; We now set up the sprite pointers for when screen
+                        ; memory is from $7C00 to $7FFF
+                        ;
+                        ; The sprite pointers always live in the last eight
+                        ; bytes of screen RAM, so that's from $7CF8 to $7CFF
+                        ; for sprites 0 to 7
+                        ;
+                        ; Sprite pointers are defined as the offset from the
+                        ; start of the VIC-II screen bank to the start of the
+                        ; sprite definitions, divided by 64
+                        ;
+                        ; In the ConfigureMachine routine we configured the
+                        ; VIC-II to use bank 1 from $4000 to $7FFF
+
+ LDA #$C0               ; Set the pointer for sprite 0 to the following:
+ STA $7FF8              ;
+                        ;   $4000 + $C0 * 64 = $7000
+
+ LDA #$C1               ; Set the pointer for sprite 1 to the following:
+ STA $7FF9              ;
+                        ;   $4000 + $C1 * 64 = $7040
+
+ LDA #$C2               ; Set the pointer for sprite 2 to the following:
+ STA $7FFA              ;
+                        ;   $4000 + $C2 * 64 = $7080
+
+ LDA #$C3               ; Set the pointer for sprite 3 to the following:
+ STA $7FFB              ;
+                        ;   $4000 + $C3 * 64 = $70C0
+
+                        ; We now create the sprite for the sights, which looks
+                        ; like this, where a dot is transparent and the numbers
+                        ; 1 and 2 correspond to two different colours:
+                        ;
+                        ;   00-02   . . . .  . 2 . .  . . . . 
+                        ;   03-05   . . . .  . 1 . .  . . . . 
+                        ;   06-08   . . . .  . 2 . .  . . . . 
+                        ;   09-0B   . . . .  . 1 . .  . . . . 
+                        ;   0C-0E   . . . .  . 2 . .  . . . . 
+                        ;   0F-11   2 1 2 1  2 1 2 1  2 1 2 .
+                        ;   12-14   . . . .  . 2 . .  . . . . 
+                        ;   15-17   . . . .  . 1 . .  . . . . 
+                        ;   18-1A   . . . .  . 2 . .  . . . . 
+                        ;   1B-1D   . . . .  . 1 . .  . . . . 
+                        ;   1E-20   . . . .  . 2 . .  . . . . 
+                        ;
+                        ; The numbers down the left side correspond to the byte
+                        ; numbers within the sprite definition (sprites have
+                        ; three bytes for each pixel line)
+                        ;
+                        ; We will set sprite 0 below to be a multicolour sprite,
+                        ; so this pattern equates to a sprite definition like
+                        ; this:
+                        ;
+                        ;   00-02   00000000 00100000 00000000
+                        ;   03-05   00000000 00010000 00000000
+                        ;   06-08   00000000 00100000 00000000
+                        ;   09-0B   00000000 00010000 00000000
+                        ;   0C-0E   00000000 00100000 00000000
+                        ;   0F-11   10011001 10011001 10011000
+                        ;   12-14   00000000 00100000 00000000
+                        ;   15-17   00000000 00010000 00000000
+                        ;   18-1A   00000000 00100000 00000000
+                        ;   1B-1D   00000000 00010000 00000000
+                        ;   1E-20   00000000 00100000 00000000
+                        ;
+                        ; The sprite definition for sprite 0 lives at $7000,
+                        ; which has already been filled with zeroes, so now we
+                        ; just poke in the non-zero values from above
+
+ LDA #%00100000         ; Set three bytes of the top and bottom crosshairs
  STA $7001
  STA $7007
  STA $700D
  STA $7013
  STA $7019
  STA $701F
- LDA #$10
+
+ LDA #%00010000         ; Set two bytes of the top and bottom crosshairs
  STA $7004
  STA $700A
  STA $7016
  STA $701C
- LDA #$99
+
+ LDA #%10011001         ; Set the left arm of the crosshairs
  STA $700F
- LDA #$99
+
+ LDA #%10011001         ; Set the centre of the crosshairs
  STA $7010
- LDA #$98
+
+ LDA #%10011000         ; Set the right arm of the crosshairs
  STA $7011
- LDA #$0E
- STA VIC+$10
- LDA #$0F
- STA VIC+$1C
- LDA #8
- STA VIC+$02
- LDA #$20
- STA VIC+$04
- LDA #$38
- STA VIC+$06
- LDA #$33
+
+ LDA #%00001110         ; Set bits 1 to 3 of VIC register $10 to set bit 9 of
+ STA VIC+$10            ; the x-coordinate for sprites 1 to 3, so when we set
+                        ; the coordinates for these sprites below, we add 256
+
+ LDA #%00001111         ; Set VIC register $1C to make sprites 0 to 3
+ STA VIC+$1C            ; multicolour
+
+                        ; We now position the following three sprites, which
+                        ; together make up the contents of the scanner in the
+                        ; top row:
+                        ;
+                        ;   * Position sprite 1 at pixel coordinate (264, 51)
+                        ;
+                        ;   * Position sprite 2 at pixel coordinate (288, 51)
+                        ;
+                        ;   * Position sprite 3 at pixel coordinate (312, 51)
+
+ LDA #8                 ; Set the x-coordinate for sprite 1, which comes to
+ STA VIC+$02            ; 256 + 8 = 264
+
+ LDA #32                ; Set the x-coordinate for sprite 2, which comes to
+ STA VIC+$04            ; 256 + 32 = 288
+
+ LDA #56                ; Set the x-coordinate for sprite 3, which comes to
+ STA VIC+$06            ; 256 + 8 = 312
+
+ LDA #51                ; Set the y-coordinates for sprites 1, 2 and 3 to 51
  STA VIC+$03
  STA VIC+$05
  STA VIC+$07
- LDA #$9A
+
+ LDA #154               ; Set the y-coordinate for sprite 0 to 154
  STA VIC+$01
- LDA #1
- STA VIC+$28
+
+ LDA #1                 ; Set the colour of sprites 1, 2 and 3 to colour 1
+ STA VIC+$28            ; (white)
  STA VIC+$29
  STA VIC+$2A
- LDX #4
- LDA #1
+
+                        ; We now set the five-byte linear feedback shift
+                        ; register to a non-zero value, so we can use it to
+                        ; start generating seed numbers
+
+ LDX #4                 ; Set a counter in X for the five seed bytes
+
+ LDA #1                 ; Set A to 1 to use as the value for each seed
 
 .entr2
 
- STA $0C7B,X
- DEX
- BPL entr2
- LDX #0
+ STA seedNumberLFSR,X   ; Set the X-th seed number to 1
+
+ DEX                    ; Decrement the seed counter
+
+ BPL entr2              ; Loop back until we have set all five seeds
+
+ LDX #0                 ; We now generate 256 seed numbers to prime the seed
+                        ; generator and flush out the first batch of non-random
+                        ; numbers
 
 .entr3
 
- JSR GetNextSeedNumber
- DEX
- BNE entr3
+ JSR GetNextSeedNumber  ; Set A to the next number from the landscape's sequence
+                        ; of seed numbers
+
+ DEX                    ; Decrement the counter in X
+
+ BNE entr3              ; Loop back until we have generated 256 seeds
+
+                        ; We now generate another 256 seed numbers to fill the
+                        ; entire page at $0200, which overwrites the memory used
+                        ; by the loader with random noise so there are no clues
+                        ; left for the crackers
 
 .entr4
 
- JSR GetNextSeedNumber
- STA $0200,X
- DEX
- BNE entr4
- JMP MainTitleLoop
+ JSR GetNextSeedNumber  ; Set A to the next number from the landscape's sequence
+                        ; of seed numbers
+
+ STA $0200,X            ; Store the seed number in the X-th byte fo $0200
+
+ DEX                    ; Decrement the counter in X
+
+ BNE entr4              ; Loop back until we have randomised the whole page from
+                        ; $0200 to $02FF
+
+ JMP MainTitleLoop      ; Jump to MainTitleLoop to start the main title loop,
+                        ; where we display the title screen, fetch the landscape
+                        ; number and code, preview the landscape and then jump
+                        ; to the main game loop
 
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; These bytes appear to be
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; unused
@@ -31002,8 +31106,23 @@ LCC00 = $CC00
  EQUB %00110000
  EQUB %00000000
 
- EQUB $FB, $00, $00, $00, $00, $00, $00, $00
- EQUB $30, $18, $0C, $06, $0C, $18, $30, $00
+ EQUB %11111011
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00000000
+ EQUB %00000000
+
+ EQUB %00110000
+ EQUB %00011000
+ EQUB %00001100
+ EQUB %00000110
+ EQUB %00001100
+ EQUB %00011000
+ EQUB %00110000
+ EQUB %00000000
 
 ; ******************************************************************************
 ;
@@ -33668,6 +33787,8 @@ LCC00 = $CC00
  JSR SetScreenAddresses ; Set the addresses of character and screen memory for
                         ; the game's multicolour text mode as follows:
                         ;
+                        ;   * Set the VIC-II to use bank 1 ($4000 to $7FFF)
+                        ;
                         ;   * Screen memory is from $5C00 to $5FFF
                         ;
                         ;   * Character memory is from $6000 to 627FF
@@ -33965,9 +34086,11 @@ LCC00 = $CC00
  STA VIC+$23            ; to the colour number in bits 0-3 (i.e. colour 1,
                         ; white)
 
-                        ; We now set the character numbers in screen memory to
-                        ; the offset within the page, so each page gets filled
+                        ; We now fill memory from $5800 to $5FFF with ascending
+                        ; numbers within each page, so each page gets filled
                         ; with 0, 1, 2, 3, 4, ... 252, 253, 254, 255
+                        ;
+                        ; I don't know why ???
 
  LDX #0                 ; Set X to use as the offset into each page
 
@@ -33975,14 +34098,14 @@ LCC00 = $CC00
 
  TXA                    ; Set A to the offset in X
 
- STA SCREEN_RAM+$400,X  ; Set the number of the character at offset X within
- STA SCREEN_RAM+$500,X  ; each page of screen memory to the offset within that
- STA SCREEN_RAM+$600,X  ; page
- STA SCREEN_RAM+$700,X
- STA SCREEN_RAM,X
- STA SCREEN_RAM+$100,X
- STA SCREEN_RAM+$200,X
- STA SCREEN_RAM+$300,X
+ STA $5C00,X            ; Set the number of the character at offset X within
+ STA $5D00,X            ; each page of screen memory to the offset within that
+ STA $5E00,X            ; page
+ STA $5F00,X
+ STA $5800,X
+ STA $5900,X
+ STA $5A00,X
+ STA $5B00,X
 
  DEX                    ; Decrement the offset
 
@@ -34765,7 +34888,7 @@ LCC00 = $CC00
 
 ; ******************************************************************************
 ;
-;       Name: xxx
+;       Name: HandleOSRDCH
 ;       Type: Subroutine
 ;   Category: Keyboard
 ;    Summary: ???
@@ -35436,42 +35559,63 @@ LCC00 = $CC00
 ;       Name: IgnoreNMIs
 ;       Type: Subroutine
 ;   Category: Setup
-;    Summary: ???
+;    Summary: Acknowledge all interrupts from the CIA2 chip
 ;
 ; ******************************************************************************
 
 .IgnoreNMIs
 
- PHA                                    ; 8F98: 48          H
- LDA CIA2+$0D                              ; 8F99: AD 0D DD    ...
- PLA                                    ; 8F9C: 68          h
- RTI                                    ; 8F9D: 40          @
+ PHA                    ; Store A on the stack so we can preserve it across
+                        ; calls to the interrupt handler
+
+ LDA CIA2+$0D           ; Read from register $0D of CIA2 to acknowledge any
+                        ; interrupts and clear them
+
+ PLA                    ; Retrieve the value of A we stored on the stack at the
+                        ; start of the interrupt routine, so it is preserved
+
+ RTI                    ; Return from the interrupt handler
 
 ; ******************************************************************************
 ;
 ;       Name: IgnoreIRQs
 ;       Type: Subroutine
 ;   Category: Setup
-;    Summary: ???
+;    Summary: Acknowledge all interrupts from the CIA1, CIA2 and VIC chips
 ;
 ; ******************************************************************************
 
 .IgnoreIRQs
 
- SEI                                    ; 8F9E: 78          x
- PHA                                    ; 8F9F: 48          H
- CLD                                    ; 8FA0: D8          .
- LDA CIA1+$0D                              ; 8FA1: AD 0D DC    ...
- LDA $DD0D                              ; 8FA4: AD 0D DD    ...
- LDA VIC+$19                              ; 8FA7: AD 19 D0    ...
- BPL C8FB1                              ; 8FAA: 10 05       ..
- LDA #$FF                               ; 8FAC: A9 FF       ..
- STA VIC+$19                              ; 8FAE: 8D 19 D0    ...
+ SEI                    ; Disable interrupts so the following process isn't
+                        ; interrupted by another interrupt
 
-.C8FB1
+ PHA                    ; Store A on the stack so we can preserve it across
+                        ; calls to the interrupt handler
 
- PLA                                    ; 8FB1: 68          h
- RTI                                    ; 8FB2: 40          @
+ CLD                    ; Clear the D flag to switch arithmetic to normal, in
+                        ; case the interrupt was triggered during any BCD
+                        ; calculations
+
+ LDA CIA1+$0D           ; Read from register $0D of CIA1 to acknowledge any
+                        ; interrupts and clear them
+
+ LDA CIA2+$0D           ; Read from register $0D of CIA2 to acknowledge any
+                        ; interrupts and clear them
+
+ LDA VIC+$19            ; If bit 7 of VIC register $19 is clear then there are
+ BPL igno1              ; no VIC interrupts to acknowledge, so jump to irqh1 to
+                        ; return from the interrupt handler
+
+ LDA #%11111111         ; Write a set bit to every bit of VIC register $19 to
+ STA VIC+$19            ; acknowledge all VIC interrupts
+
+.igno1
+
+ PLA                    ; Retrieve the value of A we stored on the stack at the
+                        ; start of the interrupt routine, so it is preserved
+
+ RTI                    ; Return from the interrupt handler
 
 ; ******************************************************************************
 ;
@@ -36867,21 +37011,22 @@ LCC00 = $CC00
 ;       Name: screenStripLine
 ;       Type: Variable
 ;   Category: Graphics
-;    Summary: The raster line of the start of the next screen strip
+;    Summary: The raster line of the start of the next screen strip, as we work
+;             through the strips in reverse numerical order (4, 3, 2, 1, 0)
 ;
 ; ******************************************************************************
 
 .screenStripLine
 
- EQUB 53                ; Screen strip 1 starts at raster line 53
+ EQUB 53                ; Screen strip 4 starts at raster line 53
 
- EQUB 213               ; Screen strip 2 starts at raster line 213
+ EQUB 213               ; Screen strip 0 starts at raster line 213
 
- EQUB 173               ; Screen strip 3 starts at raster line 173
+ EQUB 173               ; Screen strip 1 starts at raster line 173
 
- EQUB 133               ; Screen strip 4 starts at raster line 133
+ EQUB 133               ; Screen strip 2 starts at raster line 133
 
- EQUB 93                ; Screen strip 0 starts at raster line 93
+ EQUB 93                ; Screen strip 3 starts at raster line 93
 
 ; ******************************************************************************
 ;
@@ -37131,13 +37276,13 @@ LCC00 = $CC00
  PHA                    ; Store A on the stack so we can preserve it across
                         ; calls to the interrupt handler
 
- LDA VIC+$19            ; If bit 7 of VIC register $19 is clear then this is not
- BPL irqh1              ; the raster line interrupt, so jump to irqh1 to return
-                        ; from the interrupt handler
+ LDA VIC+$19            ; If bit 7 of VIC register $19 is clear then there are
+ BPL irqh1              ; no VIC interrupts to acknowledge, so jump to irqh1 to
+                        ; return from the interrupt handler
 
- LDA #%00000001         ; This is the raster line interrupt, so write a set bit
- STA VIC+$19            ; to bit 0 of VIC register $19 to acknowledge the raster
-                        ; interrupt
+ LDA #%00000001         ; This must be the raster line interrupt, so write a set
+ STA VIC+$19            ; bit to bit 0 of VIC register $19 to acknowledge the
+                        ; raster interrupt
 
  TXA                    ; Store X on the stack so we can preserve it across
  PHA                    ; calls to the interrupt handler
@@ -37153,13 +37298,16 @@ LCC00 = $CC00
  BEQ irqh4              ; bitmap mode, so jump to irqh4
 
                         ; If we get here then then the screen is in multicolour
-                        ; text mode
+                        ; text mode, so this is the game screen
 
- LDX screenStrip        ; Set X to the number of the last screen strip that we
-                        ; draw in the last interrupt
+ LDX screenStrip        ; Set X to the number of the screen strip that we drew
+                        ; in the last interrupt
 
  DEX                    ; Decrement X to give us the number of the screen strip
-                        ; we need to draw in this interrupt
+                        ; we need to draw in this interrupt (as we work through
+                        ; the strips in reverse numerical order, from strip 4 at
+                        ; the top of the screen to strip 0 at the bottom of the
+                        ; screen)
 
  BPL irqh2              ; If we just decremented X below zero then set X = 4, so
  LDX #4                 ; X iterates through 4, 3, 2, 1, 0 and repeats
@@ -37171,21 +37319,60 @@ LCC00 = $CC00
 
  LDA screenStripLine,X  ; Set VIC register $12 to the X-th entry from the table
  STA VIC+$12            ; at screenStripLine, which contains the raster line for
-                        ; the next strip line
+                        ; the next strip line (i.e. the next strip line down the
+                        ; screen, which has a strip lower number as we are
+                        ; working through them in reverse numerical order)
 
  LDA VIC+$11            ; Clear bit 7 of VIC register $11 to set the raster
  AND #%01111111         ; interrupt to be generated at the scan line we just set
  STA VIC+$11            ; in VIC register $12, so that it is generated at the
                         ; start of the next screen strip
 
- LDA screenStripAddr,X  ; ???
- STA VIC+$18
- CPX L9593
+ LDA screenStripAddr,X  ; Set VIC register $18 to the X-th entry from the table
+ STA VIC+$18            ; at screenStripAddr, which sets the addresses of
+                        ; character memory for the strip we are about to draw,
+                        ; as follows:
+                        ;
+                        ;   * When drawing strip 4 at the top of the screen,
+                        ;     character memory is at offset $0000 to $07FF,
+                        ;     which is $4000 to $47FF within VIC-II bank 1
+                        ;
+                        ;   * When drawing strip 3 at the top of the screen,
+                        ;     character memory is at offset $0800 to $0FFF,
+                        ;     which is $4800 to $4FFF within VIC-II bank 1
+                        ;
+                        ;   * When drawing strip 2 at the top of the screen,
+                        ;     character memory is at offset $1000 to $17FF,
+                        ;     which is $5000 to $57FF within VIC-II bank 1
+                        ;
+                        ;   * When drawing strip 1 at the top of the screen,
+                        ;     character memory is at offset $1800 to $1FFF,
+                        ;     which is $5800 to $5FFF within VIC-II bank 1
+                        ;
+                        ;   * When drawing strip 0 at the top of the screen,
+                        ;     character memory is at offset $2000 to $27FF,
+                        ;     which is $6000 to $67FF within VIC-II bank 1
+                        ;
+                        ; Screen memory remains at offset $3C00 to $3FFF
+                        ; throughout the drawing process (i.e. $7C00 to $7FFF
+                        ; within VIC-II bank 1
+
+ CPX L9593              ; ???
  BEQ irqh4
- LDA drawLandscape
- BPL irqh3
- LDA #4
- JSR DrawBlackDots+2
+
+ LDA drawLandscape      ; If bit 7 of drawLandscape is clear, skip the following
+ BPL irqh3              ; to return from the interrupt handler
+
+                        ; If bit 7 of drawLandscape is set then we are showing
+                        ; the game over screen, which combines dithering of an
+                        ; object to the screen while at the same time fading the
+                        ; screen to black, to create the hypnotic effect of the
+                        ; winning entity fading in and out of the screen as the
+                        ; game ends
+
+ LDA #4                 ; Draw 4 randomly positioned dots on the screen in
+ JSR DrawBlackDots+2    ; colour 1 (black) to fade the screen to black in a
+                        ; slowly decaying manner
 
 .irqh3
 
@@ -37193,8 +37380,9 @@ LCC00 = $CC00
 
 .irqh4
 
-                        ; If we get here then then the screen is in multicolour
-                        ; bitmap mode
+                        ; If we get here then then the screen is either in
+                        ; multicolour bitmap mode or it's in multicolour text
+                        ; mode and the strip number in X = L9593 above ???
 
  LDA soundIRQ           ; If bit 7 of soundIRQ is set then jump to irqh13 via
  BMI irqh3              ; irqh3 to return from the interrupt handler
@@ -37264,6 +37452,7 @@ LCC00 = $CC00
 
  LDA L130B              ; ???
  BEQ irqh8
+
  DEC L130B
  BNE irqh12
 
@@ -37321,7 +37510,7 @@ LCC00 = $CC00
 
  LDA #4                 ; Draw 4 randomly positioned dots on the screen in
  JSR DrawBlackDots+2    ; colour 1 (black) to fade the screen to black in a
-                        ; slowly decaying manner ???
+                        ; slowly decaying manner
 
 .irqh12
 
@@ -37874,8 +38063,6 @@ LCC00 = $CC00
 ; ******************************************************************************
 
 .sub_C98CC
-
-; Is this ever called?
 
  LDA #0                                 ; 98CC: A9 00       ..
  STA L0096                              ; 98CE: 85 96       ..
@@ -38792,7 +38979,8 @@ LCC00 = $CC00
 ;       Name: SetScreenMode
 ;       Type: Subroutine
 ;   Category: Graphics
-;    Summary: ???
+;    Summary: Change the screen mode to either multicolour bitmap mode or
+;             multicolour text mode
 ;
 ; ------------------------------------------------------------------------------
 ;
@@ -38859,8 +39047,8 @@ LCC00 = $CC00
 
  CLI                    ; Enable interrupts again
 
- LDA COLOUR_RAM         ; ???
- AND #7
+ LDA COLOUR_RAM         ; Set the 1000 bytes in colour RAM to the colour defined
+ AND #%00000111         ; in bits 0 to 2 of the first byte in colour RAM ???
  JSR SetColourRAM
 
  LDA #100               ; Set VIC register $12 to 100, so along with bit 7 of
@@ -38915,64 +39103,90 @@ LCC00 = $CC00
 
  CLI                    ; Enable interrupts again
 
- LDA COLOUR_RAM         ; ???
- ORA #8
- JSR SetColourRAM
- LDA #5
- STA VIC+$26
+ LDA COLOUR_RAM         ; Set the 1000 bytes in colour RAM to the colour defined
+ ORA #%00001000         ; in bits 0 to 2 of the first byte in colour RAM, plus 8
+ JSR SetColourRAM       ; ???
 
-                        ; Fall into sub_C9AC6 to ???
+ LDA #5                 ; Set VIC register $26 to set sprite extra colour 2 to
+ STA VIC+$26            ; the colour number in bits 0-3 (i.e. colour 5, green)
+
+                        ; Fall into SetCharacters7C00 to fill screen memory with
+                        ; ascending character numbers
 
 ; ******************************************************************************
 ;
-;       Name: sub_C9AC6
+;       Name: SetCharacters7C00
 ;       Type: Subroutine
-;   Category: ???
-;    Summary: ???
+;   Category: Graphics
+;    Summary: Fill the first 240 bytes of the pages at $7C00, $7D00, $7E00 and
+;             $7E00 with ascending character numbers
 ;
 ; ******************************************************************************
 
-.sub_C9AC6
+.SetCharacters7C00
 
- LDA #4                                 ; 9AC6: A9 04       ..
- STA T                              ; 9AC8: 85 74       .t
- LDA #0                                 ; 9ACA: A9 00       ..
- STA P                              ; 9ACC: 85 70       .p
- LDA #$7C ; '|'                         ; 9ACE: A9 7C       .|
- STA Q                              ; 9AD0: 85 71       .q
+ LDA #4                 ; Set T = 4, to use as a counter for filling four pages
+ STA T                  ; of screen memory with character numbers
 
-.loop_C9AD2
+ LDA #$00               ; Set P(1 0) = $7C00, to use as the address of the first
+ STA P                  ; page to fill
+ LDA #$7C
+ STA P+1
 
- LDY #0                                 ; 9AD2: A0 00       ..
+                        ; We now set the character numbers in screen memory to
+                        ; the offset within the page, so each page gets filled
+                        ; with 0, 1, 2, 3, 4, ... 236, 237, 238, 239
+                        ;
+                        ; The remainder of each page is left alone
 
-.loop_C9AD4
+.setc1
 
- TYA                                    ; 9AD4: 98          .
- STA (P),Y                          ; 9AD5: 91 70       .p
- INY                                    ; 9AD7: C8          .
- CPY #$F0                               ; 9AD8: C0 F0       ..
- BNE loop_C9AD4                         ; 9ADA: D0 F8       ..
- LDA P                              ; 9ADC: A5 70       .p
- CLC                                    ; 9ADE: 18          .
- ADC #$F0                               ; 9ADF: 69 F0       i.
- STA P                              ; 9AE1: 85 70       .p
- LDA Q                              ; 9AE3: A5 71       .q
- ADC #0                                 ; 9AE5: 69 00       i.
- STA Q                              ; 9AE7: 85 71       .q
- DEC T                              ; 9AE9: C6 74       .t
- BNE loop_C9AD2                         ; 9AEB: D0 E5       ..
- LDX #$28 ; '('                         ; 9AED: A2 28       .(
+ LDY #0                 ; Set Y to use as the offset into each page
 
-.loop_C9AEF
+.setc2
 
- TXA                                    ; 9AEF: 8A          .
- STA L7F98,X                            ; 9AF0: 9D 98 7F    ...
- INX                                    ; 9AF3: E8          .
- CPX #$50 ; 'P'                         ; 9AF4: E0 50       .P
- BNE loop_C9AEF                         ; 9AF6: D0 F7       ..
- LDA #0                                 ; 9AF8: A9 00       ..
- STA L7FE8                              ; 9AFA: 8D E8 7F    ...
- RTS                                    ; 9AFD: 60          `
+ TYA                    ; Set A to the offset in Y
+
+ STA (P),Y              ; Set the Y-th character within P(1 0) to the offset
+
+ INY                    ; Increment the offset
+
+ CPY #240               ; Loop back until we have filled the first 240 bytes of
+ BNE setc2              ; the page at P(1 0) with ascending character numbers
+
+ LDA P                  ; Set P(1 0) = P(1 0) + 240
+ CLC
+ ADC #$F0
+ STA P
+ LDA P+1
+ ADC #0
+ STA P+1
+
+ DEC T                  ; Decrement the page counter in T
+
+ BNE setc1              ; Loop back until we have filled the first 240 bytes of
+                        ; all four pages at $7C00, $7D00, $7E00 and $7E00
+
+                        ; We now fill $7FC0 to $7FE7 with 40, 41... 78, 79
+                        ; ???
+
+ LDX #40                ; Set X to use as the character number to store
+
+.setc3
+
+ TXA                    ; Set A to the character number in X
+
+ STA $7FC0-40,X         ; Set the next byte within $7FC0 to the character number
+
+ INX                    ; Increment the character number
+
+ CPX #80                ; Loop back until we have stored all 40 character numbers
+ BNE setc3
+
+ LDA #0                 ; Set $7FE8 = 0 ???
+ STA L7FE8
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
@@ -44129,7 +44343,7 @@ LCC00 = $CC00
 ; ******************************************************************************
 ;
 ;       Name: sub_CB006
-;       Type: Variable
+;       Type: Subroutine
 ;   Category: ???
 ;    Summary: ???
 ;
