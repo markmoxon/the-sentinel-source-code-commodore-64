@@ -1543,11 +1543,7 @@
 
 .L0099
 
- SKIP 1                 ; ???
-
-.L009A
-
- SKIP 1                 ; ???
+ SKIP 2                 ; ???
 
 .xSightsSprite
 
@@ -1571,47 +1567,31 @@
 
 .L00A1
 
- SKIP 1                 ; ???
+ SKIP 2                 ; ???
 
 .randomGenerator2
 
- SKIP 3                 ; ???
+ SKIP 2                 ; ???
 
 .shiftGenerator2
 
  SKIP 3                 ; ???
 
-.L00A8
+.cornerAngle1LoAddr
 
- SKIP 1                 ; ???
+ SKIP 2                 ; ???
 
-.L00A9
+.cornerAngle1HiAddr
 
- SKIP 1                 ; ???
+ SKIP 2                 ; ???
 
-.L00AA
+.cornerAngle2LoAddr
 
- SKIP 1                 ; ???
+ SKIP 2                 ; ???
 
-.L00AB
+.cornerAngle2HiAddr
 
- SKIP 1                 ; ???
-
-.L00AC
-
- SKIP 1                 ; ???
-
-.L00AD
-
- SKIP 1                 ; ???
-
-.L00AE
-
- SKIP 1                 ; ???
-
-.L00AF
-
- SKIP 1                 ; ???
+ SKIP 2                 ; ???
 
 .L00B0
 
@@ -1635,35 +1615,19 @@
 
 .L00F0
 
- SKIP 1                 ; ???
-
-.L00F1
-
- SKIP 1                 ; ???
+ SKIP 2                 ; ???
 
 .L00F2
 
- SKIP 1                 ; ???
-
-.L00F3
-
- SKIP 1                 ; ???
+ SKIP 2                 ; ??? OSWORD 10 block address
 
 .L00F4
 
- SKIP 1                 ; ???
-
-.L00F5
-
- SKIP 1                 ; ???
+ SKIP 2                 ; ???
 
 .L00F6
 
- SKIP 1                 ; ???
-
-.L00F7
-
- SKIP 1                 ; ???
+ SKIP 2                 ; ??? OSWORD 7 block address
 
 ; ******************************************************************************
 ;
@@ -1747,11 +1711,12 @@
 ;
 ; ******************************************************************************
 
- ORG $0200
+ ORG $0200              ; Set the assembly address to $0200
 
 .randomStatic
 
- SKIP 256
+ SKIP 256               ; This gets filled with random numbers in the Entry
+                        ; routine
 
 ; ******************************************************************************
 ;
@@ -3317,7 +3282,7 @@
 ;
 ; ******************************************************************************
 
- ORG $4000
+ ORG $4000              ; Set the assembly address to $4000
 
 .characterStrip4
 
@@ -3350,7 +3315,7 @@
 ;
 ; ******************************************************************************
 
- ORG $7C00
+ ORG $7C00              ; Set the assembly address to $7C00
 
 .screenStrip4
 
@@ -3392,6 +3357,34 @@
 
 ; ******************************************************************************
 ;
+;       Name: Tile corner angles
+;       Type: Workspace
+;    Address: $BC00 to $CBFF
+;   Category: Workspaces
+;    Summary: ???
+;
+; ******************************************************************************
+
+ ORG $BC00              ; Set the assembly address to $BC00
+
+.cornerAngle1Lo
+
+ SKIP 1024              ; Stores an angleLo value
+
+.cornerAngle1Hi
+
+ SKIP 1024              ; Stores an angleHi value
+
+.cornerAngle2Lo
+
+ SKIP 1024              ; Stores a shifted angleLo value
+
+.cornerAngle2Hi
+
+ SKIP 1024              ; Stores a shifted angleHi value
+
+; ******************************************************************************
+;
 ;       Name: Screen buffers
 ;       Type: Workspace
 ;    Address: $E000 to $FF3F
@@ -3400,7 +3393,7 @@
 ;
 ; ******************************************************************************
 
- ORG $E000
+ ORG $E000              ; Set the assembly address to $E000
 
 .iconBuffer
 
@@ -5931,12 +5924,27 @@
  STA objectYawAngle,X   ; buffer (as the screen buffer is mapped to the left
                         ; portion of the view that we are drawing)
 
- LDX #$7F               ; ???
- LDA #$55
- JSR sub_C3912
- LDX #$7E
- LDA #0
- JSR sub_C3912
+ LDX #127               ; Set X = 127 so the call to FillColumnBuffers fills
+                        ; bytes with odd offsets in the range 1 to 127
+
+ LDA #%01010101         ; Set A to a pixel byte containing four pixels in colour
+                        ; 1 (black), so the call to FillRowBuffers fills
+                        ; every other pixel row with black
+
+ JSR FillColumnBuffers  ; Call FillColumnBuffers to fill the first 128 bytes of
+                        ; screen buffers 0 to 23 with alternating black lines
+                        ; for the sky
+
+ LDX #126               ; Set X = 126 so the call to FillColumnBuffers fills
+                        ; bytes with even offsets in the range 0 to 126
+
+ LDA #%00000000         ; Set A to a pixel byte containing four pixels in colour
+                        ; 0 (blue), so the call to FillRowBuffers fills
+                        ; every other pixel row with blue
+
+ JSR FillColumnBuffers  ; Call FillColumnBuffers to fill the first 128 bytes of
+                        ; screen buffers 0 to 23 with alternating blue lines
+                        ; for the sky
 
  JSR UseColumnBuffer    ; Configure the column buffer for use so we draw the
                         ; updated part of the landscape view into the correct
@@ -6020,12 +6028,25 @@
                         ; screen buffer (as the screen buffer is mapped to the
                         ; top portion of the view that we are drawing)
 
- LDX #$4F               ; ???
- LDA #$55
- JSR sub_C38AD
- LDX #$4E
- LDA #0
- JSR sub_C38AD
+ LDX #79                ; Set X = 79 so the call to FillRowBuffers fills bytes
+                        ; with odd offsets in the range 1 to 319
+
+ LDA #%01010101         ; Set A to a pixel byte containing four pixels in colour
+                        ; 1 (black), so the call to FillRowBuffers fills
+                        ; every other pixel row with black
+
+ JSR FillRowBuffers     ; Call FillRowBuffers to fill screen buffers 0 to 7 with
+                        ; alternating black lines for the sky
+
+ LDX #78                ; Set X = 78 so the call to FillRowBuffers fills bytes
+                        ; with even offsets in the range 0 to 318
+
+ LDA #%00000000         ; Set A to a pixel byte containing four pixels in colour
+                        ; 0 (blue), so the call to FillRowBuffers fills
+                        ; every other pixel row with blue
+
+ JSR FillRowBuffers     ; Call FillRowBuffers to fill screen buffers 0 to 7 with
+                        ; alternating blue lines for the sky
 
  JSR UseRowBuffer       ; Configure the row buffer for use so we draw the
                         ; updated part of the landscape view into the correct
@@ -29062,20 +29083,20 @@
  LDA xTile
  AND #3
  CLC
- ADC #4
+ ADC #HI(tileData)
  STA tileDataPage+1
- ADC #$B8
- STA L00A9
- ADC #4
- STA L00AB
- ADC #4
- STA L00AD
- ADC #4
- STA L00AF
+ ADC #HI(cornerAngle1Lo-tileData)
+ STA cornerAngle1LoAddr+1
+ ADC #HI(cornerAngle1Hi-cornerAngle1Lo)
+ STA cornerAngle1HiAddr+1
+ ADC #HI(cornerAngle2Lo-cornerAngle1Hi)
+ STA cornerAngle2LoAddr+1
+ ADC #HI(cornerAngle2Hi-cornerAngle2Lo)
+ STA cornerAngle2HiAddr+1
  LDA angleLo
- STA (L00A8),Y
+ STA (cornerAngle1LoAddr),Y
  LDA angleHi
- STA (L00AA),Y
+ STA (cornerAngle1HiAddr),Y
  JSR GetHypotenuse
  LDA (tileDataPage),Y
  CMP #$C0
@@ -29144,9 +29165,9 @@
 
 .C37DD
 
- STA (L00AE),Y
+ STA (cornerAngle2HiAddr),Y
  LDA angleLo
- STA (L00AC),Y
+ STA (cornerAngle2LoAddr),Y
  DEC xTile
  BMI C37EA
  JMP C3717
@@ -29226,29 +29247,29 @@
  AND #3
  STA T
  CLC
- ADC #4
+ ADC #HI(tileData)
  STA tileDataPage+1
- ADC #$B8
- STA L00A9
- ADC #4
- STA L00AB
- ADC #4
- STA L00AD
- ADC #4
- STA L00AF
+ ADC #HI(cornerAngle1Lo-tileData)
+ STA cornerAngle1LoAddr+1
+ ADC #HI(cornerAngle1Hi-cornerAngle1Lo)
+ STA cornerAngle1HiAddr+1
+ ADC #HI(cornerAngle2Lo-cornerAngle1Hi)
+ STA cornerAngle2LoAddr+1
+ ADC #HI(cornerAngle2Hi-cornerAngle2Lo)
+ STA cornerAngle2HiAddr+1
  LDX drawingTableIndex
- LDA (L00A8),Y
+ LDA (cornerAngle1LoAddr),Y
  SEC
  SBC yawAdjustmentLo
  STA drawViewYawLo,X
- LDA (L00AA),Y
+ LDA (cornerAngle1HiAddr),Y
  SBC L00B2
  STA drawViewYawHi,X
- LDA (L00AC),Y
+ LDA (cornerAngle2LoAddr),Y
  SEC
  SBC L00B0
  STA drawViewPitchLo,X
- LDA (L00AE),Y
+ LDA (cornerAngle2HiAddr),Y
  SBC L00B1
  STA drawViewPitchHi,X
  LDA (tileDataPage),Y
@@ -29294,75 +29315,108 @@
 
 ; ******************************************************************************
 ;
-;       Name: sub_C38AD
+;       Name: FillRowBuffers
 ;       Type: Subroutine
-;   Category: ???
-;    Summary: ???
+;   Category: Graphics
+;    Summary: Fill the screen buffers for character rows 0 to 7 with alternating
+;             lines for the sky, for vertical panning
+;
+; ------------------------------------------------------------------------------
+;
+; Arguments:
+;
+;   A                   The fill colour as a four-pixel byte in colour 0 or 1
+;
+;   X                   The offset of the last byte to fill within each quarter
+;                       of the screen buffer:
+;
+;                         * 78 = fill bytes at even offsets within the buffers,
+;                                i.e. offsets 0, 2, 4 ... 316, 318
+;
+;                         * 79 = fill bytes at odd offsets within the buffers,
+;                                i.e. offsets 1, 3, 5 ... 317, 319
 ;
 ; ******************************************************************************
 
-.sub_C38AD
+.FillRowBuffers
 
- STA screenBufferRow0,X
- STA screenBufferRow0+80,X
+ STA screenBufferRow0,X     ; Fill the X-th byte in each quarter of the screen
+ STA screenBufferRow0+80,X  ; buffer for character row 0
  STA screenBufferRow0+160,X
  STA screenBufferRow0+240,X
 
- STA screenBufferRow1,X
- STA screenBufferRow1+80,X
+ STA screenBufferRow1,X     ; Fill the X-th byte in each quarter of the screen
+ STA screenBufferRow1+80,X  ; buffer for character row 1
  STA screenBufferRow1+160,X
  STA screenBufferRow1+240,X
 
- STA screenBufferRow2,X
- STA screenBufferRow2+80,X
+ STA screenBufferRow2,X     ; Fill the X-th byte in each quarter of the screen
+ STA screenBufferRow2+80,X  ; buffer for character row 2
  STA screenBufferRow2+160,X
  STA screenBufferRow2+240,X
 
- STA screenBufferRow3,X
- STA screenBufferRow3+80,X
+ STA screenBufferRow3,X     ; Fill the X-th byte in each quarter of the screen
+ STA screenBufferRow3+80,X  ; buffer for character row 3
  STA screenBufferRow3+160,X
  STA screenBufferRow3+240,X
 
- STA screenBufferRow4,X
- STA screenBufferRow4+80,X
+ STA screenBufferRow4,X     ; Fill the X-th byte in each quarter of the screen
+ STA screenBufferRow4+80,X  ; buffer for character row 4
  STA screenBufferRow4+160,X
  STA screenBufferRow4+240,X
 
- STA screenBufferRow5,X
- STA screenBufferRow5+80,X
+ STA screenBufferRow5,X     ; Fill the X-th byte in each quarter of the screen
+ STA screenBufferRow5+80,X  ; buffer for character row 5
  STA screenBufferRow5+160,X
  STA screenBufferRow5+240,X
 
- STA screenBufferRow6,X
- STA screenBufferRow6+80,X
+ STA screenBufferRow6,X     ; Fill the X-th byte in each quarter of the screen
+ STA screenBufferRow6+80,X  ; buffer for character row 6
  STA screenBufferRow6+160,X
  STA screenBufferRow6+240,X
 
- STA screenBufferRow7,X
- STA screenBufferRow7+80,X
+ STA screenBufferRow7,X     ; Fill the X-th byte in each quarter of the screen
+ STA screenBufferRow7+80,X  ; buffer for character row 7
  STA screenBufferRow7+160,X
  STA screenBufferRow7+240,X
 
- DEX
- DEX
+ DEX                    ; Decrement the byte counter in X twice, so we fill
+ DEX                    ; every other byte in the buffer
 
- BPL sub_C38AD
+ BPL FillRowBuffers     ; Loop back until we have filled the number of bytes
+                        ; specified in X
 
- RTS
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
-;       Name: sub_C3912
+;       Name: FillColumnBuffers
 ;       Type: Subroutine
-;   Category: ???
-;    Summary: ???
+;   Category: Graphics
+;    Summary: Fill the first 128 bytes of the screen buffers for character rows
+;             0 to 23 with alternating lines for the sky, for sideways panning
+;
+; ------------------------------------------------------------------------------
+;
+; Arguments:
+;
+;   A                   The fill colour as a four-pixel byte in colour 0 or 1
+;
+;   X                   The offset of the last byte to fill within each screen
+;                       buffer:
+;
+;                         * 126 = fill bytes at even offsets within the buffers,
+;                                 i.e. offsets 0, 2, 4 ... 124, 126
+;
+;                         * 127 = fill bytes at odd offsets within the buffers,
+;                                 i.e. offsets 1, 3, 5 ... 125, 127
 ;
 ; ******************************************************************************
 
-.sub_C3912
+.FillColumnBuffers
 
- STA screenBufferRow0,X
- STA screenBufferRow1,X
+ STA screenBufferRow0,X ; Fill the X-th byte in each screen buffer with the
+ STA screenBufferRow1,X ; pixel byte in A
  STA screenBufferRow2,X
  STA screenBufferRow3,X
  STA screenBufferRow4,X
@@ -29386,12 +29440,13 @@
  STA screenBufferRow22,X
  STA screenBufferRow23,X
 
- DEX
- DEX
+ DEX                    ; Decrement the byte counter in X twice, so we fill
+ DEX                    ; every other byte in the buffer
 
- BPL sub_C3912
+ BPL FillColumnBuffers  ; Loop back until we have filled the buffer from the
+                        ; start
 
- RTS
+ RTS                    ; Return from the subroutine
 
  EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; These bytes appear to be
  EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; unused
@@ -32846,9 +32901,9 @@
  LDA L87B0              ; ???
  STA shiftGenerator2
 
- LDA randomGenerator2+1 ; A bit like of GetRandomNumber
+ LDA randomGenerator2   ; A bit like of GetRandomNumber
  STA shiftGenerator2+1
- LDA randomGenerator2+2
+ LDA randomGenerator2+1
  STA shiftGenerator2+2
 
  ASL shiftGenerator2    ; Shift shiftGenerator(2 1 0) left by two places
@@ -32862,17 +32917,17 @@
  CLC
  ADC shiftGenerator2
  STA L87B0
- LDA randomGenerator2+1
+ LDA randomGenerator2
  ADC shiftGenerator2+1
- STA randomGenerator2+1
- LDA randomGenerator2+2
+ STA randomGenerator2
+ LDA randomGenerator2+1
  ADC shiftGenerator2+2
- STA randomGenerator2+2
+ STA randomGenerator2+1
 
 ; End GetRandomNumber
 
  TAX
- LDY randomGenerator2+1
+ LDY randomGenerator2
  STY ditherRandom
 
  CLC
@@ -32971,7 +33026,7 @@
  STA toAddr+1
  CLC
  ADC L3A40,X
- STA L009A
+ STA L0099+1
  LDA ditherRandom
  LSR A
  LSR A
@@ -34494,7 +34549,7 @@
  ADC #0
  STA L8CE2
  ADC #$CC
- STA L00F3
+ STA L00F2+1
  LDA L8CE2
  ASL L8CE1
  ROL A
@@ -34504,7 +34559,7 @@
  ROL A
  CLC
  ADC #$E0
- STA L00F5
+ STA L00F4+1
  LDA L8CE1
  STA L00F4
  LDY #7
@@ -34528,9 +34583,9 @@
  CLC
  ADC #8
  STA L00F4
- LDA L00F5
+ LDA L00F4+1
  ADC #0
- STA L00F5
+ STA L00F4+1
  LDY #7
  BIT L8CB5
  BPL C8C68
@@ -35049,7 +35104,7 @@
 
 .HandleOSWORD10
 
- STY L00F3
+ STY L00F2+1
  STX L00F2
  LDY #0
  LDA (L00F2),Y
@@ -35063,10 +35118,10 @@
  ROL A
  CLC
  ADC #$80
- STA L00F1
+ STA L00F0+1
  INC L00F2
  BNE C8DAA
- INC L00F3
+ INC L00F2+1
 
 .C8DAA
 
@@ -35092,7 +35147,7 @@
 .HandleOSWORD7
 
  STX L00F6
- STY L00F7
+ STY L00F6+1
  LDY #0
  LDA (L00F6),Y
  TAX
@@ -36752,7 +36807,7 @@
  STA screenAddr+1
  CLC
  ADC L3A40,X
- STA randomGenerator2
+ STA L00A1+1
  LDA randomGenerator+2
  ASL A
  ROL A
@@ -37728,19 +37783,6 @@
 
 ; ******************************************************************************
 ;
-;       Name: sub_C9748
-;       Type: Subroutine
-;   Category: ???
-;    Summary: ???
-;
-; ******************************************************************************
-
-.sub_C9748
-
- LDY lastPanKeyPressed
-
-; ******************************************************************************
-;
 ;       Name: ShowScreenBuffer
 ;       Type: Subroutine
 ;   Category: Screen buffer
@@ -37765,7 +37807,16 @@
 ;   toAddr(1 0)         The address of the area in screen memory that we need to
 ;                       update with the contents of the screen buffer
 ;
+; ------------------------------------------------------------------------------
+;
+; Other entry points:
+;
+;   ShowScreenBuffer-2  Use the value of lastPanKeyPressed for the argument in Y
+;
 ; ******************************************************************************
+
+ LDY lastPanKeyPressed  ; Set Y to the direction of the last pan key that was
+                        ; pressed (which may not still be held down)
 
 .ShowScreenBuffer
 
@@ -37929,7 +37980,7 @@
  STA L982B
  CLC
  ADC toAddr+1
- STA L009A
+ STA L0099+1
  LDA toAddr
  STA L0099
  LDA #$28
@@ -37949,7 +38000,7 @@
  STA toAddr+1
  CLC
  ADC L982B
- STA L009A
+ STA L0099+1
  JSR sub_C982C
 
 .return_41
@@ -38015,7 +38066,7 @@
  BNE C986C
  INC fromAddr+1
  INC toAddr+1
- INC L009A
+ INC L0099+1
 
 .C986C
 
@@ -44692,7 +44743,7 @@
 .CB232
 
  STY LB005
- JSR sub_C9748
+ JSR ShowScreenBuffer-2
  JSR sub_C9596
  LDY LB005
  LDX #0
