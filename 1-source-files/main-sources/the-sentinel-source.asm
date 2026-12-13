@@ -1577,33 +1577,30 @@
 
  SKIP 3                 ; ???
 
-.cornerAngle1LoAddr
+.angle1LoAddr
 
  SKIP 2                 ; ???
 
-.cornerAngle1HiAddr
+.angle1HiAddr
 
  SKIP 2                 ; ???
 
-.cornerAngle2LoAddr
+.angle2LoAddr
 
  SKIP 2                 ; ???
 
-.cornerAngle2HiAddr
+.angle2HiAddr
 
  SKIP 2                 ; ???
 
-.L00B0
+.pitchAdjustment
 
- SKIP 1                 ; ???
+ SKIP 2                 ; ???
 
-.L00B1
+.gameLeftYawHi
 
- SKIP 1                 ; ???
-
-.L00B2
-
- SKIP 1                 ; ???
+ SKIP 1                 ; The high byte of the yaw angle of the left edge of
+                        ; the screen during gameplay
 
 .soundIRQ
 
@@ -3361,27 +3358,28 @@
 ;       Type: Workspace
 ;    Address: $BC00 to $CBFF
 ;   Category: Workspaces
-;    Summary: ???
+;    Summary: Cache tables for storing tile corner angles to save having to
+;             calculate them on the fly (see CacheTileAngles and SetTileAngles)
 ;
 ; ******************************************************************************
 
  ORG $BC00              ; Set the assembly address to $BC00
 
-.cornerAngle1Lo
+.angle1Lo
 
- SKIP 1024              ; Stores an angleLo value
+ SKIP 1024              ; Cache for the low byte of angle1(Hi Lo)
 
-.cornerAngle1Hi
+.angle1Hi
 
- SKIP 1024              ; Stores an angleHi value
+ SKIP 1024              ; Cache for the high byte of angle1(Hi Lo)
 
-.cornerAngle2Lo
+.angle2Lo
 
- SKIP 1024              ; Stores a shifted angleLo value
+ SKIP 1024              ; Cache for the low byte of angle2(Hi Lo)
 
-.cornerAngle2Hi
+.angle2Hi
 
- SKIP 1024              ; Stores a shifted angleHi value
+ SKIP 1024              ; Cache for the high byte of angle2(Hi Lo)
 
 ; ******************************************************************************
 ;
@@ -6178,7 +6176,7 @@
 
                         ; We now zero the following variable blocks:
                         ;
-                        ;   * $0000 to $008F (Zero page workspace)
+                        ;   * $0002 to $00BF (Zero page workspace)
                         ;
                         ;   * $0100 to $01BF (Stack variables workspace)
                         ;
@@ -18919,7 +18917,7 @@
  LDX viewingObject      ; Set X to the number of the object that is viewing the
                         ; landscape
 
- LDA #$20               ; ???
+ LDA #32                ; ???
  STA T
  LDA objectPitchAngle,X
  PHP
@@ -18937,13 +18935,13 @@
 
 .C2640
 
- STA L00B1
+ STA pitchAdjustment+1
  LDA T
- STA L00B0
+ STA pitchAdjustment
  LDA objectYawAngle,X
  SEC
- SBC #$0A
- STA L00B2
+ SBC #10
+ STA gameLeftYawHi
 
  LDA #LO(polygonPoint)  ; Set drawViewAngles(1 0) = polygonPoint
  STA drawViewAngles     ;
@@ -20322,9 +20320,14 @@
 
 .GetTileViewAngles
 
- BIT screenMode              ; ???
+ BIT screenMode         ; ???
  BPL C2845
- JMP sub_C37F2
+
+ JMP SetTileViewAngles  ; Calculate the tile's visibility using the cache of
+                        ; pitch and yaw angles, which was populated by the
+                        ; CacheTileAngles routine, and return the same set of
+                        ; data as GetTileViewAngles, returning from the
+                        ; subroutine using a tail call
 
 .C2845
 
@@ -20353,18 +20356,17 @@
  LDA #128               ; Set the low byte of xDelta(Hi Lo) to 128
  STA xDeltaLo
 
- CLC                    ; Set the high byte of xDelta(Hi Lo) to the
- LDA xTile              ; following:
- SBC xTileViewer        ;
- SEC                    ;   xTile - xTileViewer - 1 - xTitleOffset
- SBC xTitleOffset       ;
- STA xDeltaHi           ; Note that xTitleOffset is zero during gameplay, and is
-                        ; only non-zero when we are drawing large 3D text on the
+ CLC                    ; Set the high byte of xDelta(Hi Lo) to the following:
+ LDA xTile              ;
+ SBC xTileViewer        ;   xTile - xTileViewer - 1 - xTitleOffset
+ SEC                    ;
+ SBC xTitleOffset       ; Note that xTitleOffset is zero during gameplay, and is
+ STA xDeltaHi           ; only non-zero when we are drawing large 3D text on the
                         ; title screen, so let's ignore it for now to keep
                         ; things simple
                         ;
-                        ; Setting the low byte to 128 effectively adds 0.5 to
-                        ; the result, so we get this:
+                        ; Setting the low byte of xDelta to 128 effectively adds
+                        ; 0.5 to the result, so we get this:
                         ;
                         ;   xDelta(Hi Lo) = xTile - xTileViewer - 0.5
                         ;
@@ -20400,13 +20402,12 @@
  LDA #128               ; Set the low byte of zDelta(Hi Lo) to 128
  STA zDeltaLo
 
- CLC                    ; Set the high byte of zDelta(Hi Lo) to the
- LDA zTile              ; following:
- SBC zTileViewer        ;
- STA zDeltaHi           ;   zTile - zTileViewer - 1
-                        ;
-                        ; Setting the low byte to 128 effectively adds 0.5 to
-                        ; the result, so we get this:
+ CLC                    ; Set the high byte of zDelta(Hi Lo) to the following:
+ LDA zTile              ;
+ SBC zTileViewer        ;   zTile - zTileViewer - 1
+ STA zDeltaHi           ;
+                        ; Setting the low byte of zDelta to 128 effectively adds
+                        ; 0.5 to the result, so we get this:
                         ;
                         ;   zDelta(Hi Lo) = zTile - zTileViewer - 0.5
                         ;
@@ -20770,9 +20771,7 @@
 
  LDA yObjectHi,Y        ; At this point we have reached the object on the tile
  STA U                  ; itself, so set U to the y-coordinate of that object,
-                        ; which will be the tile altitude, and return from the
-                        ; subroutine with the C flag clear to denote a flat
-                        ; tile, as objects are only ever placed on flat tiles
+                        ; which will be the tile altitude
 
  JMP tang9              ; Jump to tang9 to keep going, leaving the tile's entry
                         ; in the tileViewData table alone (so it still contains
@@ -22063,7 +22062,7 @@
                         ; in the tile row at z-coordinate zTile, working from
                         ; right to left
 
- DEC zTile              ; Decrement outer loop counter
+ DEC zTile              ; Decrement the tile z-coordinate in the outer loop
 
  BPL land4              ; Loop back until we have processed all the tile rows in
                         ; the landscape, working from the back of the landscape
@@ -28697,7 +28696,9 @@
                         ; player can see that tile, to speed up the process of
                         ; drawing the landscape
 
- JSR sub_C3700          ; ???
+ JSR CacheTileAngles    ; Cache the pitch and yaw angles for all tile corners,
+                        ; to speed up the calculations in the GetTileViewAngles
+                        ; routine
 
 .game3
 
@@ -29013,305 +29014,940 @@
 
 ; ******************************************************************************
 ;
-;       Name: sub_C3700
+;       Name: CacheTileAngles
 ;       Type: Subroutine
-;   Category: ???
-;    Summary: ???
+;   Category: Drawing the landscape
+;    Summary: Cache the pitch and yaw angles for all tile corners, for use by
+;             the GetTileViewAngles routine
+;
+; ------------------------------------------------------------------------------
+;
+; This routine contains code from the GetTileViewAngles and GetPitchAngleDelta
+; routines. It calculates the pitch and yaw angles for each tile corner in the
+; landscape from the perspective of the viewing object (i.e. the player), and
+; stores the results in the cache tables at angle1(Hi Lo) and angle2(Hi Lo).
+;
+; The BBC Micro version recalculates these angles on the fly for each tile row,
+; but the Commodore 64 has enough memory to cache the angles for every tile on
+; the landscape, which speeds up the calculation.
 ;
 ; ******************************************************************************
 
-.sub_C3700
+.CacheTileAngles
 
- LDX viewingObject
- LDA xObject,X
- STA xTileViewer
- LDA zObject,X
+ LDX viewingObject      ; Set X to the number of the object that is viewing the
+                        ; landscape
+
+ LDA xObject,X          ; Set (xTileViewer, zTileViewer) = (x, z)
+ STA xTileViewer        ;
+ LDA zObject,X          ; where object #X is on tile (x, z)
  STA zTileViewer
- LDA #$1F
- STA zTile
 
-.C3710
+ LDA #31                ; Set zTile = 31 so we start iterating from the back row
+ STA zTile              ; (so zTile iterates from 31 to 0 in the outer loop)
 
- LDA #$1F
- STA xTile
- JSR ProcessSound
+.cang1
 
-.C3717
+ LDA #31                ; Set xTile = 31 so we start iterating from the right
+ STA xTile              ; end of the current row (so xTile iterates from 31 to 0
+                        ; in the inner loop)
 
- LDA #$80
+ JSR ProcessSound       ; Process any sounds or music that are being made in the
+                        ; background
+
+.cang2
+
+ LDA #128               ; Set the low byte of xDelta(Hi Lo) to 128
  STA xDeltaLo
- STA zDeltaLo
- CLC
- LDA xTile
- SBC xTileViewer
- STA xVectorHi
- BPL C3731
- LDA #0
- SEC
- SBC xDeltaLo
+
+ STA zDeltaLo           ; Set the low byte of zDelta(Hi Lo) to 128
+
+ CLC                    ; Set the high byte of xDelta(Hi Lo) to the following:
+ LDA xTile              ; following:
+ SBC xTileViewer        ;
+ STA xDeltaHi           ;   xTile - xTileViewer - 1
+                        ;
+                        ; Setting the low byte of xDelta to 128 effectively adds
+                        ; 0.5 to the result, so we get this:
+                        ;
+                        ;   xDelta(Hi Lo) = xTile - xTileViewer - 0.5
+                        ;
+                        ; So this is the delta along the x-axis between the
+                        ; viewer and the tile that we are analysing
+
+ BPL cang3              ; If the result is positive then jump to cang3 to skip
+                        ; the following
+
+ LDA #0                 ; Negate the result to make it positive, so we now have:
+ SEC                    ;
+ SBC xDeltaLo           ;   (A xDeltaLo) = |xTile - xTileViewer - 0.5|
  STA xDeltaLo
  LDA #0
- SBC xVectorHi
+ SBC xDeltaHi
 
-.C3731
+.cang3
 
- STA xDeltaAbsoluteHi
- CLC
- LDA zTile
- SBC zTileViewer
- STA zDeltaHi
- BPL C3747
- LDA #0
- SEC
- SBC zDeltaLo
+ STA xDeltaAbsoluteHi   ; Set xDeltaAbsoluteHi = |xDeltaHi|
+                        ;
+                        ; So we now have the absolute z-axis length in:
+                        ;
+                        ;   (xDeltaAbsoluteHi xDeltaLo)
+                        ;
+                        ; and the original high byte of the signed x-axis length
+                        ; is still in xDeltaHi
+
+                        ; We now do the same thing but for the z-axis, so that
+                        ; zDelta contains the difference (the delta) in the
+                        ; z-axis between the viewer and the tile we are
+                        ; analysing
+
+ CLC                    ; Set the high byte of zDelta(Hi Lo) to the
+ LDA zTile              ; following:
+ SBC zTileViewer        ;
+ STA zDeltaHi           ;   zTile - zTileViewer - 1
+                        ;
+                        ; Setting the low byte of zDelta to 128 (which we did
+                        ; above) effectively adds 0.5 to the result, so we get
+                        ; this:
+                        ;
+                        ;   zDelta(Hi Lo) = zTile - zTileViewer - 0.5
+                        ;
+                        ; So this is the delta along the z-axis between the
+                        ; viewer and the tile that we are analysing
+
+ BPL cang4              ; If the result is positive then jump to cang4 to skip
+                        ; the following
+
+ LDA #0                 ; Negate the result to make it positive, so we now have:
+ SEC                    ;
+ SBC zDeltaLo           ;   (A zDeltaLo) = |zTile - zTileViewer - 0.5|
  STA zDeltaLo
  LDA #0
  SBC zDeltaHi
 
-.C3747
+.cang4
 
- STA zDeltaAbsoluteHi
- JSR GetHypotenuseAngle
- LDA xTile
- ASL A
- ASL A
- ASL A
- AND #$E0
+ STA zDeltaAbsoluteHi   ; Set zDeltaAbsoluteHi = |zDeltaHi|
+                        ;
+                        ; So we now have the absolute z-axis length in:
+                        ;
+                        ;   (zDeltaAbsoluteHi zDeltaLo)
+                        ;
+                        ; and the original high byte of the signed z-axis length
+                        ; is still in zDeltaHi
+
+                        ; We now have both deltas, so we now can calculate the
+                        ; angle of the hypotenuse of the triangle formed by
+                        ; these axes, which is the projection of the 3D vector
+                        ; from the viewer to the tile down onto the ground plane
+                        ; (so imagine a light shining down from above, casting
+                        ; the vector's shadow onto the y = 0 plane, and that's
+                        ; the hypotenuse)
+
+ JSR GetHypotenuseAngle ; Calculate the angle of the hypotenuse in the triangle
+                        ; with the following non-hypotenuse sides:
+                        ;
+                        ;   * xDelta(Hi Lo)
+                        ;
+                        ;   * zDelta(Hi Lo)
+                        ;
+                        ; and return the angle in angle(Hi Lo), the tangent in
+                        ; angleTangent, the length of the longer side in
+                        ; a(Hi Lo) and the length of the shorter side in
+                        ; b(Hi Lo)
+
+                        ; The angle of the hypotenuse is the yaw angle of the
+                        ; 3D vector from the viewer to the tile corner we are
+                        ; analysing, so this is the first angle that we want to
+                        ; cache
+                        ;
+                        ; In order to do this, we need to calculate the position
+                        ; within the cache tables where we can store the angle
+                        ;
+                        ; We have the tile coordinates for the tile that we are
+                        ; analysing, but they're in 3D world coordinates in
+                        ; (xTile, zTile)
+                        ;
+                        ; We can convert these into a table offset using the
+                        ; same code as the GetTileData routine
+                        ;
+                        ; In the following comments I will refer to (X, Y) as
+                        ; (xTile, zTile), just as in GetTileData, as that's a
+                        ; bit easier to follow than X and Y
+
+ LDA xTile              ; Set Y = (xTile << 3 and %11100000) + zTile
+ ASL A                  ;       = (xTile >> 2 and %00000111) << 5 + zTile
+ ASL A                  ;       = (xTile div 4) * $20 + zTile
+ ASL A                  ;
+ AND #%11100000         ; We also store Y in drawingTableIndex
  ORA zTile
  STA drawingTableIndex
  TAY
- LDA xTile
- AND #3
- CLC
- ADC #HI(tileData)
- STA tileDataPage+1
- ADC #HI(cornerAngle1Lo-tileData)
- STA cornerAngle1LoAddr+1
- ADC #HI(cornerAngle1Hi-cornerAngle1Lo)
- STA cornerAngle1HiAddr+1
- ADC #HI(cornerAngle2Lo-cornerAngle1Hi)
- STA cornerAngle2LoAddr+1
- ADC #HI(cornerAngle2Hi-cornerAngle2Lo)
- STA cornerAngle2HiAddr+1
- LDA angleLo
- STA (cornerAngle1LoAddr),Y
- LDA angleHi
- STA (cornerAngle1HiAddr),Y
- JSR GetHypotenuse
- LDA (tileDataPage),Y
- CMP #$C0
- BCC C3792
 
-.loop_C3782
+ LDA xTile              ; Set A = bits 0-1 of xTile
+ AND #%00000011         ;       = xTile mod 4
 
- AND #$3F
- TAY
- LDA objectFlags,Y
- CMP #$40
- BCS loop_C3782
- LDA yObjectHi,Y
- JMP C3796
+                        ; The low byte of tileDataPage(1 0) gets set to zero in
+                        ; ResetVariables and is never changed
+                        ;
+                        ; The low byte of tileData is also zero, as we know that
+                        ; tileData is $0400
+                        ;
+                        ; So in the following, we are just adding the high bytes
+                        ; to get a result that is on a page boundary
 
-.C3792
+ CLC                    ; Set the following:
+ ADC #HI(tileData)      ;
+ STA tileDataPage+1     ;   tileDataPage(1 0) = tileData + (A 0)
+                        ;                     = tileData + (xTile mod 4) * $100
 
+                        ; So we now have the following:
+                        ;
+                        ;   tileDataPage(1 0) = tileData + (xTile mod 4) * $100
+                        ;
+                        ;   Y = (xTile div 4) * $20 + zTile
+                        ;
+                        ; The address in tileDataPage(1 0) is the page within
+                        ; tileData for the tile anchored at (xTile, zTile), and
+                        ; is always one of $0400, $0500, $0600 or $0700 because
+                        ; (xTile mod 4) is one of 0, 1, 2 or 3
+                        ;
+                        ; The value of Y is the offset within that page of the
+                        ; tile data for the tile anchored at (xTile, zTile)
+                        ;
+                        ; We can therefore fetch the tile data for the specified
+                        ; tile using Y as an index offset from tileDataPage(1 0)
+                        ;
+                        ; We can use the same offset for the cache tables that
+                        ; we are filling, so next we calculate the addresses of
+                        ; those tables
+                        ;
+                        ; There are four cache tables:
+                        ;
+                        ;   * angle1Hi and angle1Lo, which cache angle1(Hi Lo)
+                        ;     between them
+                        ;
+                        ;   * angle2Hi and angle2Lo, which cache angle2(Hi Lo)
+                        ;     between them
+                        ;
+                        ; We now set up variables that point to the addresses of
+                        ; these tables, in the following variables:
+                        ;
+                        ;   * angle1LoAddr(1 0)
+                        ;
+                        ;   * angle1HiAddr(1 0)
+                        ;
+                        ;   * angle2LoAddr(1 0)
+                        ;
+                        ;   * angle2HiAddr(1 0)
+                        ;
+                        ; The low bytes of all these addresses are all set to
+                        ; zero by the ResetVariables routine and don't change,
+                        ; so we just need to set the high addresses (this works
+                        ; because the cache tables are all aligned with page
+                        ; boundaries from $BC00 onwards)
+
+ ADC #HI(angle1Lo-tileData)     ; Set the following variables:
+ STA angle1LoAddr+1             ;
+ ADC #HI(angle1Hi-angle1Lo)     ;   * angle1LoAddr+1 = address of angle1Lo table
+ STA angle1HiAddr+1             ;
+ ADC #HI(angle2Lo-angle1Hi)     ;   * angle1HiAddr+1 = address of angle1Hi table
+ STA angle2LoAddr+1             ;
+ ADC #HI(angle2Hi-angle2Lo)     ;   * angle2LoAddr+1 = address of angle2Lo table
+ STA angle2HiAddr+1             ;
+                                ;   * angle2LoAddr+1 = address of angle2Hi table
+
+ LDA angleLo            ; Now that we have the addresses of the cache tables and
+ STA (angle1LoAddr),Y   ; the offset in Y, we can cache the yaw angle that we
+ LDA angleHi            ; calculated above, which is in angle(Hi Lo)
+ STA (angle1HiAddr),Y
+
+                        ; We have calcuated the yaw angle, so now we move on to
+                        ; the pitch angle
+
+ JSR GetHypotenuse      ; Calculate the length of the hypotenuse in the triangle
+                        ; with side lengths of a(Hi Lo) and b(Hi Lo) and angle
+                        ; angleTangent, which are still set from the call to
+                        ; GetHypotenuseAngle above to the values for the 3D
+                        ; vector from the viewer to the tile corner we are
+                        ; analysing
+                        ;
+                        ; The hypotenuse length is returned in hypotenuse(Hi Lo)
+                        ; so we can use it to calculate the pitch angle below
+
+ LDA (tileDataPage),Y   ; Set A to the tile data for the tile anchored at
+                        ; (xTile, zTile)
+
+ CMP #%11000000         ; If both bits 6 and 7 are set in the tile data then the
+ BCC cang6              ; tile we are analysing contains an object, in which
+                        ; case keep going, otherwise there is no object on the
+                        ; tile so jump to cang6
+
+.cang5
+
+                        ; If we get here then the tile we are analysing contains
+                        ; an object and the tile data is in A
+
+ AND #%00111111         ; Because the tile has an object on it, the tile data
+ TAY                    ; contains the number of the top object on the tile in
+                        ; bits 0 to 5, so extract the object number into Y (so
+                        ; the tile effectively contains object #Y)
+
+ LDA objectFlags,Y      ; Set A to the object flags for the object on the tile
+
+ CMP #%01000000         ; If bit 6 of the object flags for object #Y is set
+ BCS cang5              ; then object #Y is stacked on top of another object,
+                        ; and that object number is in bits 0 to 5 of the object
+                        ; flags, so jump to cang5 to extract that object number
+                        ; from A and check the flags again (so this works down
+                        ; through the stack of objects until we reach the object
+                        ; at the bottom of the stack)
+
+ LDA yObjectHi,Y        ; At this point we have reached the object on the tile
+                        ; itself, so set A to the y-coordinate of that object,
+                        ; which will be the tile altitude
+
+ JMP cang7              ; Jump to cang7 to keep going
+
+.cang6
+
+                        ; If we get here then the tile we are analysing does not
+                        ; contain an object and the tile data is in A, with Y
+                        ; containing the index offset of the tile data from
+                        ; tileDataPage(1 0)
+
+ LSR A                  ; The high nibble of the tile data contains the altitude
+ LSR A                  ; of the tile's anchor, so shift this into A
  LSR A
  LSR A
- LSR A
- LSR A
 
-.C3796
+.cang7
 
- STA U
- LDX viewingObject
- LDA #0
- SEC
- SBC yObjectLo,X
+ STA U                  ; Set U to the tile altitude in A
+
+ LDX viewingObject      ; Set X to the number of the object that is viewing the
+                        ; landscape
+
+                        ; We now calculate the pitch angle of the vector from
+                        ; the viewer to the tile corner using the same algorithm
+                        ; as the GetPitchAngleDelta routine
+
+ LDA #0                 ; Set xDelta(Hi Lo) = (U 0) - y-coordinate of object #X
+ SEC                    ;
+ SBC yObjectLo,X        ; We set U above to the altitude of the tile that we are
+ STA xDeltaLo           ; analysing, so xDelta(Hi Lo) now contains the vertical
+ LDA U                  ; distance between the viewer and the tile we are
+ SBC yObjectHi,X        ; analysing
+ STA xDeltaHi
+
+ BPL cang8              ; If the high byte is positive, jump to cang8 to skip
+                        ; the following
+
+ LDA #0                 ; Negate the result to make it positive, so we now have:
+ SEC                    ;
+ SBC xDeltaLo           ;   (A xDeltaLo) = |xDeltaHi xDeltaLo|
  STA xDeltaLo
- LDA U
- SBC yObjectHi,X
- STA xVectorHi
- BPL C37B6
  LDA #0
- SEC
- SBC xDeltaLo
- STA xDeltaLo
- LDA #0
- SBC xVectorHi
+ SBC xDeltaHi
 
-.C37B6
+.cang8
 
- STA xDeltaAbsoluteHi
- LDA hypotenuseLo
- STA zDeltaLo
+ STA xDeltaAbsoluteHi   ; Set xDeltaAbsoluteHi = |xDeltaHi|
+                        ;
+                        ; So we now have the absolute delta in:
+                        ;
+                        ;   (xDeltaAbsoluteHi xDeltaLo)
+                        ;
+                        ; and the original high byte of the signed delta is
+                        ; still in xDeltaHi
+
+ LDA hypotenuseLo       ; Set (zDeltaAbsoluteHi zDeltaLo) to the length of the
+ STA zDeltaLo           ; hypotenuse hypotenuse(Hi Lo)
  LDA hypotenuseHi
  STA zDeltaAbsoluteHi
- LDA #0
- STA zDeltaHi
- JSR GetHypotenuseAngle
- LDY drawingTableIndex
- LDA angleHi
- PHP
- LSR A
- ROR angleLo
- LSR A
- ROR angleLo
- LSR A
- ROR angleLo
- LSR A
- ROR angleLo
- PLP
- BPL C37DD
- ORA #$F0
 
-.C37DD
+ LDA #0                 ; Set zDeltaHi to make the sign of zDelta positive in
+ STA zDeltaHi           ; the call to GetHypotenuseAngle
 
- STA (cornerAngle2HiAddr),Y
+ JSR GetHypotenuseAngle ; Calculate the angle of the hypotenuse in the triangle
+                        ; with the following non-hypotenuse sides:
+                        ;
+                        ;   * xDelta(Hi Lo)
+                        ;
+                        ;   * zDelta(Hi Lo)
+                        ;
+                        ; which are set as follows:
+                        ;
+                        ;   * (A xDeltaLo)
+                        ;
+                        ;   * hypotenuse(Hi Lo)
+                        ;
+                        ; and return the angle in angle(Hi Lo), the tangent in
+                        ; angleTangent, the length of the longer side in
+                        ; a(Hi Lo) and the length of the shorter side in
+                        ; b(Hi Lo)
+                        ;
+                        ; The angle in angle(Hi Lo) is the pitch angle of the
+                        ; vector from the viewer to the tile corner
+
+ LDY drawingTableIndex  ; Set Y to the offset within the cache table where we
+                        ; want to store the pitch angle
+
+ LDA angleHi            ; Set A to the high byte of the result in angle(Hi Lo)
+
+ PHP                    ; Store the status flags from the calculation
+
+ LSR A                  ; Set angle(Hi Lo) = angle(Hi Lo) / 16
+ ROR angleLo            ;
+ LSR A                  ; The division by 16 converts the value from screen
+ ROR angleLo            ; pixels into a pitch angle
+ LSR A
+ ROR angleLo
+ LSR A
+ ROR angleLo
+
+ PLP                    ; If result is negative, set top four bits of A
+ BPL cang9
+ ORA #%11110000
+
+.cang9
+
+ STA (angle2HiAddr),Y   ; Cache the pitch angle in the angle2(Hi Lo) table
  LDA angleLo
- STA (cornerAngle2LoAddr),Y
- DEC xTile
- BMI C37EA
- JMP C3717
+ STA (angle2LoAddr),Y
 
-.C37EA
+ DEC xTile              ; Decrement the tile x-coordinate in the inner loop
 
- DEC zTile
- BMI return_35
- JMP C3710
+ BMI cang10             ; Loop back to cang2 until we have processed all the
+ JMP cang2              ; tile corners in the tile row at z-coordinate zTile,
+                        ; working from right to left
 
-.return_35
+.cang10
 
- RTS
+ DEC zTile              ; Decrement the tile z-coordinate in the outer loop
+
+ BMI cang11             ; Loop back to cang1 until we have processed all the
+ JMP cang1              ; tile corners in the landscape
+
+.cang11
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
-;       Name: sub_C37F2
+;       Name: SetTileViewAngles
 ;       Type: Subroutine
-;   Category: ???
-;    Summary: ???
+;   Category: Drawing the landscape
+;    Summary: Calculate the tile angles using the cache from CacheTileAngles and
+;             the algorithm from parts 2 to 4 of GetTileViewAngles
+;
+; ------------------------------------------------------------------------------
+;
+; This routine returns the same data as the GetTileViewAngles routine, but it
+; uses the cache of pitch and yaw angles from the CacheTileAngles routine to
+; speed up the calculation.
+;
+; ------------------------------------------------------------------------------
+;
+; Arguments:
+;
+;   Y                   The tile column of the tile we are analysing, from the
+;                       perspective of the viewer
+;
+;   zTile               The tile row of the tile we are analysing, from the
+;                       perspective of the viewer
+;
+;   drawingTableOffset  Defines where we store the results of the analysis in
+;                       the tileViewData, drawViewYaw and drawViewPitch drawing
+;                       data tables; each table contains two complete sets of
+;                       tile data, with the first table at offset 0 and the
+;                       second table at offset 32, so we store the results
+;                       as follows:
+;
+;                         * 0 = store the results in the first table
+;                               e.g. in the 32-byte table at tileViewData
+;
+;                         * 32 = store the results in the second table
+;                               e.g. in the 32-byte table at tileViewData+32
+;
+; ------------------------------------------------------------------------------
+;
+; Returns:
+;
+;   tileViewData        Tile data for this tile corner, stored in the relevant
+;                       entry for this tile corner
+;
+;   drawViewYaw(Hi Lo)  The yaw angle, stored in the relevant entry for this
+;                       tile corner
+;
+;   drawViewPitchHi     High byte of the pitch angle, stored in the relevant
+;                       entry for this tile corner
+;
+;   drawViewPitchLo     Low byte of the pitch angle, stored in the relevant
+;                       entry for this tile corner
+;
+;   tileIsOnScreen      Determines whether the tile corner is on-screen (i.e.
+;                       within the max and min yaw angle limits):
+;
+;                         * %00000000 = tile is not on-screen and is past the
+;                                       left edge of the screen
+;
+;                         * %10000000 = tile is on-screen
+;
+;                         * %10000001 = tile is not on-screen and is past the
+;                                       right edge of the screen
+;
+;   A                   The value of tileIsOnScreen is also returned in A
+;
+;   Z flag              The Z flag is set according to the value of
+;                       tileIsOnScreen, so a BNE or BEQ following the call to
+;                       GetTileViewAngles will act accordingly
+;
+;   C flag              The C flag is clear to indicate that we have not gone
+;                       past the end of the tile row, which is used when calling
+;                       this routine via GetTileEdgeToLeft or GetTileEdgeToRight
+;
+;   Y                   Y is preserved
 ;
 ; ******************************************************************************
 
-.sub_C37F2
+.SetTileViewAngles
 
- STY xTile
- STY playerTileObscured
- TYA
- ORA drawingTableOffset
- STA drawingTableIndex
- BIT viewingArcRightYaw
- BMI C3813
- BVS C3808
- LDA xTile
- LDY zTile
- JMP C382A
+ STY xTile              ; Store the tile column in xTile, so we can analyse the
+                        ; tile at (xTile, zTile)
 
-.C3808
+ STY yStoreTileView     ; Store Y in yStoreTileView so it can be preserved
+                        ; across calls to the routine
 
- LDA #$1F
+ TYA                    ; Set drawingTableIndex = Y + drawingTableOffset
+ ORA drawingTableOffset ;
+ STA drawingTableIndex  ; So drawingTableIndex is the index into the drawing
+                        ; tables for the tile we are analysing
+
+                        ; We start by fetching the tile data for the tile corner
+                        ; we are analysing, and for that we need to know the
+                        ; tile coordinates in terms of the 3D world, as that's
+                        ; how the tileData table is organised
+                        ;
+                        ; The following code sets (A, Y) to the coordinate of
+                        ; the tile corner we are analysing, i.e. (xTile, zTile),
+                        ; but with the axes rotated to match the orientation of
+                        ; the 3D world rather than the viewer (as xTile and
+                        ; zTile contain the coordinates from the perspective of
+                        ; the viewer, not the 3D world)
+                        ;
+                        ; This is the reverse of the process described in part 1
+                        ; of the DrawLandscapeView routine, which changes the
+                        ; frame of reference from the 3D world to the viewer
+                        ;
+                        ; In that routine, we map the following coordinate
+                        ; changes, depending on the direction in which the
+                        ; viewer is facing compared to the 3D world's default
+                        ; axes:
+                        ;
+                        ;    * If the viewer has not turned:
+                        ;      (x, z) maps to (x, z)
+                        ;
+                        ;    * If the viewer has turned right:
+                        ;      (x, z) maps to (30 - z, x)
+                        ;
+                        ;    * If the viewer has turned around:
+                        ;      (x, z) maps to (30 - x, 30 - z)
+                        ;
+                        ;    * If the viewer has turned left:
+                        ;      (x, z) maps to (z, 30 - x)
+                        ;
+                        ; So we apply the same logic here, but in the reverse
+                        ; direction, as we want to move from the viewer's frame
+                        ; of reference into the 3D world's frame of reference
+                        ;
+                        ; Note that the logic in DrawLandscapeView subtracts
+                        ; from 30, while here we subtract from 31, because this
+                        ; logic is working with tile corners, while the logic in
+                        ; DrawLandscapeView is working with tiles
+
+ BIT viewingArcRightYaw ; If bit 7 of the quadrant containing the right edge of
+ BMI vang2              ; the viewing arc is set, jump to vang2
+
+ BVS vang1              ; If bit 6 of the quadrant containing the right edge of
+                        ; the viewing arc is set, jump to vang1
+
+                        ; If we get here then:
+                        ;
+                        ;   * Bit 7 of the right edge's quadrant is clear
+                        ;   * Bit 6 of the right edge's quadrant is clear
+                        ;
+                        ; This means that the right edge of the viewing arc is
+                        ; in the 12 o'clock to 3 o'clock quadrant
+                        ;
+                        ; This means that the viewer has not turned, so we can
+                        ; use the tile coordinates unchanged
+
+ LDA xTile              ; Set A = xTile
+
+ LDY zTile              ; Set Y = zTile
+
+ JMP vang4              ; Jump to vang4 to keep going
+
+.vang1
+
+                        ; If we get here then:
+                        ;
+                        ;   * Bit 7 of the right edge's quadrant is clear
+                        ;   * Bit 6 of the right edge's quadrant is set
+                        ;
+                        ; This means that the right edge of the viewing arc is
+                        ; in the 3 o'clock to 6 o'clock quadrant
+                        ;
+                        ; This means that the viewer has turned right, so we can
+                        ; turn left to go back to the 3D world
+                        ;
+                        ; Turning left maps (x, z) maps to (z, 31 - x), so
+                        ; that's what we do now
+
+ LDA #31                ; Set Y = 31 - xTile
  SEC
  SBC xTile
  TAY
- LDA zTile
- JMP C382A
 
-.C3813
+ LDA zTile              ; Set A = zTile
 
- BVS C3823
- LDA #$1F
+ JMP vang4              ; Jump to vang4 to keep going
+
+.vang2
+
+                        ; If we get here then bit 7 of the quadrant containing
+                        ; the right edge of the viewing arc is set
+
+ BVS vang3              ; If bit 6 of the quadrant containing the right edge of
+                        ; the viewing arc is set, jump to vang3
+
+                        ; If we get here then:
+                        ;
+                        ;   * Bit 7 of the right edge's quadrant is set
+                        ;   * Bit 6 of the right edge's quadrant is clear
+                        ;
+                        ; This means that the viewer has turned around, so we
+                        ; turn back around to go back to the 3D world
+                        ;
+                        ; Turning around maps (x, z) maps to (31 - x, 31 - z),
+                        ; so that's what we do now
+
+ LDA #31                ; Set Y = 31 - zTile
  SEC
  SBC zTile
  TAY
- LDA #$1F
+
+ LDA #31                ; Set A = 31 - xTile
  SEC
  SBC xTile
- JMP C382A
 
-.C3823
+ JMP vang4              ; Jump to vang4 to keep going
 
- LDA #$1F
+.vang3
+
+                        ; If we get here then:
+                        ;
+                        ;   * Bit 7 of the right edge's quadrant is set
+                        ;   * Bit 6 of the right edge's quadrant is set
+                        ;
+                        ; This means that the right edge of the viewing arc is
+                        ; in the 9 o'clock to 12 o'clock quadrant
+                        ;
+                        ; This means that the viewer has turned left, so we can
+                        ; turn right to go back to the 3D world
+                        ;
+                        ; Turning right maps (x, z) maps to (31 - z, x), so
+                        ; that's what we do now
+
+ LDA #31                ; Set A = 31 - zTile
  SEC
  SBC zTile
- LDY xTile
 
-.C382A
+ LDY xTile              ; Set Y = xTile
 
- STY T
- TAX
+.vang4
+
+                        ; We now have the tile coordinates for the tile that we
+                        ; are analysing, but in 3D world coordinates, so we can
+                        ; now fetch the tile data
+                        ;
+                        ; The 3D world coordinates for the tile are in (A, Y),
+                        ; so we can fetch the tile data using code that's very
+                        ; similar to the GetTileData routine
+                        ;
+                        ; In the following comments I will refer to (A, Y) as
+                        ; (xTile, zTile), just as in GetTileData, as that's a
+                        ; bit easier to follow than A and Y
+
+ STY T                  ; Store zTile in T, so we can use it in the following
+                        ; calculation
+
+ TAX                    ; Set Y = (xTile << 3 and %11100000) + zTile
+ ASL A                  ;       = (xTile >> 2 and %00000111) << 5 + zTile
+ ASL A                  ;       = (xTile div 4) * $20 + zTile
  ASL A
- ASL A
- ASL A
- AND #$E0
+ AND #%11100000
  ORA T
  TAY
- TXA
- AND #3
- STA T
- CLC
- ADC #HI(tileData)
- STA tileDataPage+1
- ADC #HI(cornerAngle1Lo-tileData)
- STA cornerAngle1LoAddr+1
- ADC #HI(cornerAngle1Hi-cornerAngle1Lo)
- STA cornerAngle1HiAddr+1
- ADC #HI(cornerAngle2Lo-cornerAngle1Hi)
- STA cornerAngle2LoAddr+1
- ADC #HI(cornerAngle2Hi-cornerAngle2Lo)
- STA cornerAngle2HiAddr+1
- LDX drawingTableIndex
- LDA (cornerAngle1LoAddr),Y
- SEC
- SBC yawAdjustmentLo
- STA drawViewYawLo,X
- LDA (cornerAngle1HiAddr),Y
- SBC L00B2
+
+ TXA                    ; Set A = bits 0-1 of xTile
+ AND #%00000011         ;       = xTile mod 4
+
+ STA T                  ; Store A in T so we can use it in part 3 to calculate
+                        ; the address of the tile's visibility bit
+
+                        ; The low byte of tileDataPage(1 0) gets set to zero in
+                        ; ResetVariables and is never changed
+                        ;
+                        ; The low byte of tileData is also zero, as we know that
+                        ; tileData is $0400
+                        ;
+                        ; So in the following, we are just adding the high bytes
+                        ; to get a result that is on a page boundary
+
+ CLC                    ; Set the following:
+ ADC #HI(tileData)      ;
+ STA tileDataPage+1     ;   tileDataPage(1 0) = tileData + (A 0)
+                        ;                     = tileData + (xTile mod 4) * $100
+
+                        ; So we now have the following:
+                        ;
+                        ;   tileDataPage(1 0) = tileData + (xTile mod 4) * $100
+                        ;
+                        ;   Y = (xTile div 4) * $20 + zTile
+                        ;
+                        ; The address in tileDataPage(1 0) is the page within
+                        ; tileData for the tile anchored at (xTile, zTile), and
+                        ; is always one of $0400, $0500, $0600 or $0700 because
+                        ; (xTile mod 4) is one of 0, 1, 2 or 3
+                        ;
+                        ; The value of Y is the offset within that page of the
+                        ; tile data for the tile anchored at (xTile, zTile)
+                        ;
+                        ; We can therefore fetch the tile data for the specified
+                        ; tile using Y as an index offset from tileDataPage(1 0)
+                        ;
+                        ; We can use the same offset for the cache tables that
+                        ; we are filling, so next we calculate the addresses of
+                        ; those tables
+                        ;
+                        ; There are four cache tables:
+                        ;
+                        ;   * angle1Hi and angle1Lo, which cache angle1(Hi Lo)
+                        ;     between them
+                        ;
+                        ;   * angle2Hi and angle2Lo, which cache angle2(Hi Lo)
+                        ;     between them
+                        ;
+                        ; We now set up variables that point to the addresses of
+                        ; these tables, in the following variables:
+                        ;
+                        ;   * angle1LoAddr(1 0)
+                        ;
+                        ;   * angle1HiAddr(1 0)
+                        ;
+                        ;   * angle2LoAddr(1 0)
+                        ;
+                        ;   * angle2HiAddr(1 0)
+                        ;
+                        ; The low bytes of all these addresses are all set to
+                        ; zero by the ResetVariables routine and don't change,
+                        ; so we just need to set the high addresses (this works
+                        ; because the cache tables are all aligned with page
+                        ; boundaries from $BC00 onwards)
+
+ ADC #HI(angle1Lo-tileData)     ; Set the following variables:
+ STA angle1LoAddr+1             ;
+ ADC #HI(angle1Hi-angle1Lo)     ;   * angle1LoAddr+1 = address of angle1Lo table
+ STA angle1HiAddr+1             ;
+ ADC #HI(angle2Lo-angle1Hi)     ;   * angle1HiAddr+1 = address of angle1Hi table
+ STA angle2LoAddr+1             ;
+ ADC #HI(angle2Hi-angle2Lo)     ;   * angle2LoAddr+1 = address of angle2Lo table
+ STA angle2HiAddr+1             ;
+                                ;   * angle2LoAddr+1 = address of angle2Hi table
+
+                        ; We now calculate the yaw angle for the tile corner by
+                        ; fetching the angle from the cache at angle1(Hi Lo) and
+                        ; subtracting the following:
+                        ;
+                        ;   * gameLeftYawHi from the high byte so the result
+                        ;     is the relative yaw angle from the left edge of
+                        ;     the screen during gameplay, so the result is
+                        ;     effectively a screen x-coordinate where zero is
+                        ;     the left screen edge
+                        ;
+                        ;   * yawAdjustmentLo from the low byte so if we are
+                        ;     drawing an object for updating, we include the
+                        ;     correct yaw offset to enable the object to be
+                        ;     drawn flush with the left edge of the screen
+                        ;     buffer (see the DrawUpdatedObject routine)
+
+ LDX drawingTableIndex  ; Set X to the drawing table index for this tile
+
+ LDA (angle1LoAddr),Y   ; Set drawViewYaw(Hi Lo) for this tile to:
+ SEC                    ;
+ SBC yawAdjustmentLo    ;   angle1(Hi Lo) - (gameLeftYawHi 0)
+ STA drawViewYawLo,X    ;                 - (0 yawAdjustmentLo)
+                        ;
+                        ; starting with the low bytes
+
+ LDA (angle1HiAddr),Y   ; And then the high bytes
+ SBC gameLeftYawHi
  STA drawViewYawHi,X
- LDA (cornerAngle2LoAddr),Y
- SEC
- SBC L00B0
+
+                        ; We calculate the pitch angle for the tile corner by
+                        ; fetching the angle from the cache at angle2(Hi Lo) and
+                        ; subtracting pitchAdjustment(1 0) ???
+
+ LDA (angle2LoAddr),Y   ; Set drawViewPitch(Hi Lo) for this tile to:
+ SEC                    ;
+ SBC pitchAdjustment    ;   angle2(Hi Lo) - pitchAdjustment(1 0)
  STA drawViewPitchLo,X
- LDA (cornerAngle2HiAddr),Y
- SBC L00B1
+
+ LDA (angle2HiAddr),Y   ; And then the high bytes
+ SBC pitchAdjustment+1
  STA drawViewPitchHi,X
- LDA (tileDataPage),Y
- STA oddVisibility,X
- CMP #$C0
- BCS C388A
- TYA
- LSR A
- TAY
- ROL T
- LDA tileVisibility,Y
- LDY T
- AND visibileBitMask,Y
- BNE C388A
- STA oddVisibility,X
 
-.C388A
+ LDA (tileDataPage),Y   ; Set A to the tile data for the tile anchored at
+                        ; (xTile, zTile)
 
- LDA #0
- LDY drawViewYawHi,X
- CPY bufferMinYawHi
- BCC C38A6
- BNE C389F
- LDY drawViewYawLo,X
- CPY bufferMinYawLo
- BCC C38A6
- LDY drawViewYawHi,X
+ STA tileViewData,X     ; Store the tile data in the correct place in the
+                        ; tileViewData table
 
-.C389F
+ CMP #%11000000         ; If both bits 6 and 7 are set in the tile data then the
+ BCS vang5              ; tile we are analysing contains an object, in which
+                        ; case jump to tang8 to skip the following
 
- ROR A
- CPY bufferMaxYawHi
- BCC C38A6
- ADC #0
+                        ; If we get here then there is no object on the tile
 
-.C38A6
+                        ; We now fetch the tile's visibility bit from the
+                        ; tileVisibility table, using the reverse of the logic
+                        ; in the GetTileVisibility routine for calculating the
+                        ; address of the visibility bit
 
- LDY playerTileObscured
- STA tileIsOnScreen
- TAX
- CLC
- RTS
+ TYA                    ; Shift Y right by one place, so the C flag is set to
+ LSR A                  ; bit 0 of zTile (the row number), and Y contains the
+ TAY                    ; following:
+                        ;
+                        ;   * Bits 4 to 6 contain bits 2 to 4 of xTile (the
+                        ;     column number)
+                        ;
+                        ;   * Bits 0 to 3 contain bits 1 to 4 of zTile (the
+                        ;     row number)
+                        ;
+                        ; This therefore gives us the offset in the visibility
+                        ; table for the tile's visibility byte, as per the
+                        ; GetTileVisibility routine
+
+ ROL T                  ; In part 2 we set T to bits 0-1 of xTile (the column
+                        ; number), so this sets T as follows:
+                        ;
+                        ;    * Bit 0 contains bit 0 of the of the tile row in
+                        ;      zTile (via the C flag from above)
+                        ;
+                        ;    * Bits 1-2 contain bits 0-1 of the column number in
+                        ;      xTile
+                        ;
+                        ; This therefore gives us the bit number within the byte
+                        ; in the visibility table for the tile's visibility, as
+                        ; per the GetTileVisibility routine
+
+ LDA tileVisibility,Y   ; Set A to the visibility byte that contains the
+                        ; visibility bit for this tile
+
+ LDY T                  ; Fetch the Y-th bit from the visibility byte, which
+ AND visibileBitMask,Y  ; contains the specific visibility bit for this tile
+
+ BNE vang5              ; If the visibility bit is set then A will be non-zero,
+                        ; so skip the following instruction, leaving the entry
+                        ; for this tile to contain the non-zero tile data that
+                        ; we stored in tileViewData,X at the end of part 2 ???
+
+ STA tileViewData,X     ; The visibility bit is zero, so zero the entry in the
+                        ; tileViewData table for this tile (which otherwise
+                        ; would contain the tile data that we set in part 2)
+
+.vang5
+
+                        ; We now need to work out the value of tileIsOnScreen
+                        ; to return
+                        ;
+                        ; We set tileIsOnScreen to zero at the start of the
+                        ; routine, to indicate that the tile is not on-screen
+                        ;
+                        ; We now set the following bits if applicable:
+                        ;
+                        ;   * Set bit 7 when
+                        ;              drawViewYaw(Hi Lo) >= bufferMinYaw(Hi Lo)
+                        ;
+                        ;   * Set bit 0 when drawViewYawHi >= bufferMaxYawHi
+                        ;
+                        ; So bit 7 is set when the tile corner is inside the
+                        ; minimum yaw limit, and bit 0 is set when the tile
+                        ; corner is inside (but not on) the maximum yaw limit
+                        ;
+                        ; If the yaw limit is the screen size, then the two bits
+                        ; determine whether the tile is on-screen ???
+
+ LDA #0                 ; Set A = 0 so we can use it to build the value of
+                        ; tileIsOnScreen to return from the subroutine
+
+ LDY drawViewYawHi,X    ; If drawViewYawHi < bufferMinYawHi, jump to vang7 to
+ CPY bufferMinYawHi     ; return with tileIsOnScreen = 0, as the tile is off the
+ BCC vang7              ; left of the screen edge
+
+ BNE vang6              ; If drawViewYawHi > bufferMinYawHi, jump to vang6 with
+                        ; the C flag set to set bit 7 of tileIsOnScreen
+
+                        ; If we get here then drawViewYawHi = bufferMinYawHi, so
+                        ; we now check the low bytes
+
+ LDY drawViewYawLo,X    ; If drawViewYawLo < bufferMinYawLo, jump to vang7 to
+ CPY bufferMinYawLo     ; return with tileIsOnScreen = 0
+ BCC vang7
+
+ LDY drawViewYawHi,X    ; If we get here then drawViewYawLo >= bufferMinYawLo,
+                        ; so the C flag is set, and we set Y to drawViewYawHi
+                        ; for the comparison below
+
+.vang6
+
+                        ; If we get here then the C flag is set, as we have to
+                        ; pass through a BCC to get here
+
+ ROR A                  ; Set bit 7 of A, so bit 7 is set if the tile is on or
+                        ; to the right of the minimum yaw limit, i.e. to the
+                        ; right of the left edge of the screen
+
+ CPY bufferMaxYawHi     ; If drawViewYawHi < bufferMaxYawHi, jump to vang7 to
+ BCC vang7              ; return from the routine with bit 0 of tileIsOnScreen
+                        ; clear
+
+                        ; If we get here then drawViewYawHi >= bufferMaxYawHi,
+                        ; so the tile is off-screen to the right
+
+ ADC #0                 ; Set bit 0 of tileIsOnScreen to indicate that the tile
+                        ; is to the right of the maximum yaw limit, i.e. to the
+                        ; right of the right edge of the screen (this addition
+                        ; adds 1 to A, thus setting bit 1, because we know the
+                        ; C flag is set)
+
+.vang7
+
+ LDY yStoreTileView     ; Restore Y so that it's preserved
+
+ STA tileIsOnScreen     ; Store the value of A in tileIsOnScreen
+
+ TAX                    ; Copy the value of A into X to set the flags so we can
+                        ; return them from the subroutine
+
+ CLC                    ; Clear the C flag to indicate that we have not gone
+                        ; past the end of the tile row, which is used when
+                        ; calling this routine via GetTileEdgeToLeft or
+                        ; GetTileEdgeToRight
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
