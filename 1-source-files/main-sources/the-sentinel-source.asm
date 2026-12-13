@@ -37792,7 +37792,7 @@
 
 ; ******************************************************************************
 ;
-;       Name: screenStrip0ddr
+;       Name: screenStripAddr
 ;       Type: Variable
 ;   Category: Graphics
 ;    Summary: VIC-II values for setting the addresses of character memory and
@@ -37800,7 +37800,7 @@
 ;
 ; ******************************************************************************
 
-.screenStrip0ddr
+.screenStripAddr
 
  EQUB %11111000         ; When drawing screen strip 0, set VIC register $18 as
                         ; follows:
@@ -37958,7 +37958,7 @@
  LDA VIC+$11
  AND #$7F
  STA VIC+$11
- LDA screenStrip0ddr,X
+ LDA screenStripAddr,X
  STA VIC+$18
  TXA
  CLC
@@ -38090,8 +38090,8 @@
  STA VIC+$11            ; in VIC register $12, so that it is generated at the
                         ; start of the next screen strip
 
- LDA screenStrip0ddr,X  ; Set VIC register $18 to the X-th entry from the table
- STA VIC+$18            ; at screenStrip0ddr, which sets the addresses of
+ LDA screenStripAddr,X  ; Set VIC register $18 to the X-th entry from the table
+ STA VIC+$18            ; at screenStripAddr, which sets the addresses of
                         ; character memory for the strip we are about to draw,
                         ; as follows:
                         ;
