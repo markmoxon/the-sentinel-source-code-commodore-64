@@ -1521,11 +1521,11 @@
 
  SKIP 1                 ; ???
 
-.L0094
+.xScreenOffset
 
  SKIP 1                 ; ???
 
-.L0095
+.yScreenOffset
 
  SKIP 1                 ; ???
 
@@ -7272,9 +7272,9 @@
  STA viewScreenAddr+1
 
  LDA #0                 ; ???
- STA L0094
+ STA xScreenOffset
 
- STA L0095
+ STA yScreenOffset
 
  JSR SetCharacters7C00  ; ???
 
@@ -10850,7 +10850,11 @@
  CPY soundEffect        ; Set the flags on the comparison of the current setting
                         ; of soundEffect and the value of Y
 
- PHP                    ; ???
+ PHP                    ; This instruction has no effect, as the STY instruction
+                        ; below does not change the flags (it is unique to the
+                        ; Commodore 64 version of the game, so perhaps it is
+                        ; left over from code changes made for the Commodore 64
+                        ; and was never removed)
 
  STY soundEffect        ; Set soundEffect to Y, which will be:
                         ;
@@ -10861,7 +10865,11 @@
                         ;     enemy (so the scanner sound is processed in the
                         ;     ProcessSound routine)
 
- PLP                    ; ???
+ PLP                    ; This instruction has no effect, as the STY instruction
+                        ; above does not change the flags (it is unique to the
+                        ; Commodore 64 version of the game, so perhaps it is
+                        ; left over from code changes made for the Commodore 64
+                        ; and was never removed)
 
  BEQ pdra5              ; If the value of soundEffect has not changed, jump to
                         ; pdra5 to return from the subroutine
@@ -15244,11 +15252,31 @@
 
 .updo2
 
- LDA #$19               ; ???
- LDY #$18
- LDX L211B
- JSR FillScreen
- LDA #0
+ LDA #25                ; Set A = 25 to pass to FillScreen, so we fill the
+                        ; screen buffer (as opposed to screen memory)
+
+ LDY #24                ; Set Y = 24 to pass to FillScreen, so we fill 24
+                        ; character rows of the screen buffer
+
+ LDX L211B              ; Set X = L211B to pass to FillScreen, so we
+                        ; fill L211B character columns in the screen
+                        ; buffer ???
+
+ JSR FillScreen         ; Call FillScreen to fill the screen buffer with the
+                        ; background specified in screenBackground
+                        ;
+                        ; If we are updating an object as part of the gameplay,
+                        ; then screenBackground variable will have been zeroed
+                        ; in DrawTitleView before the gameplay starts, so this
+                        ; call to FillScreen will fill the buffer with
+                        ; alternating colour 0/1 (blue/black) pixel rows, for
+                        ; the sky
+                        ;
+                        ; If we are drawing an object on the game over screen
+                        ; then screenBackground will be 3 and the background
+                        ; will be a black screen with stars
+
+ LDA #0                 ; ???
  STA L2119
 
 .updo3
@@ -15268,14 +15296,13 @@
                         ; So we can simply halve the character column count in
                         ; objYawOffset to convert it into a yaw angle
 
- LDA objectYawAngle,X   ; Add yawAdjustmentHi to the yaw angle for the viewing
+ LDA objectYawAngle,X   ; Set A to the yaw angle for the viewing object
 
  STA L211A              ; ???
 
- ADC yawAdjustmentHi
-
-                        ; object, so the viewing object is now looking directly
- STA objectYawAngle,X   ; at the left edge of the object, so when we draw the
+ ADC yawAdjustmentHi    ; Add yawAdjustmentHi to the yaw angle for the viewing
+ STA objectYawAngle,X   ; object, so the viewing object is now looking directly
+                        ; at the left edge of the object, so when we draw the
                         ; object, we will draw it into the screen buffer with
                         ; the object aligned with the left edge of the buffer
                         ;
@@ -15301,14 +15328,14 @@
                         ; object as possible
 
  LDA L2119              ; ???
- BEQ C1FEF
+ BEQ updo4
  STA screenBufferType
 
-.C1FEF
+.updo4
 
  BIT drawLandscape      ; If bit 7 of drawLandscape is clear then we need to
- BPL updo4              ; draw both the object and the surrounding landscape, so
-                        ; jump to updo4 to do this
+ BPL updo5              ; draw both the object and the surrounding landscape, so
+                        ; jump to updo5 to do this
 
                         ; If bit 7 of drawLandscape is set then we are showing
                         ; the game over screen, so we just need to draw the
@@ -15318,10 +15345,10 @@
  LDY currentObject      ; Draw the current object into the screen buffer
  JSR DrawObject
 
- JMP updo5              ; Jump to updo5 to skip the following instruction and
+ JMP updo6              ; Jump to updo6 to skip the following instruction and
                         ; move on to updating the screen
 
-.updo4
+.updo5
 
  JSR DrawLandscapeView  ; Draw the object into the screen buffer, as part of the
                         ; landscape view
@@ -15341,38 +15368,44 @@
  LDA objYawWidth
  SEC
  SBC bufferColumns
- BEQ updo5
+ BEQ updo6
  STA objYawWidth
  STA bufferColumns
  LDA #3
  STA L2119
  JMP updo3
 
-.updo5
+.updo6
 
- LDY #0
- JSR SetBufferAddress
- LDA #2
+                        ; By this point we have drawn the updated object into
+                        ; the screen buffer, so we now need to copy the results
+                        ; onto the screen
+
+ LDY #0                 ; Set screenBufferAddr(1 0) to the address of the left
+ JSR SetBufferAddress   ; column of the screen buffer
+
+ LDA #2                 ; ???
  STA screenBufferType
  LDA L211C
  CLC
- ADC L0094
+ ADC xScreenOffset
  CMP #$28
- BCC C2041
+ BCC updo7
  SBC #$28
 
-.C2041
+.updo7
+
  STA L0096
- LDA L0095
+ LDA yScreenOffset
  STA L0097
 
  BIT ditherObjectSights ; If bit 6 of ditherObjectSights is clear then we do not
- BVC updo8              ; draw the object on-screen with a dithered effect, so
-                        ; jump to updo8 to skip the following and move straight
+ BVC updo9              ; draw the object on-screen with a dithered effect, so
+                        ; jump to updo9 to skip the following and move straight
                         ; on to drawing the whole object to the screen
 
  BIT sentinelHasWon     ; If bit 7 of sentinelHasWon is clear then the Sentinel
- BPL updo7              ; has not won the game, so skip the following to leave
+ BPL updo8              ; has not won the game, so skip the following to leave
                         ; ditherOuterLoop set to 25, which is the correct amount
                         ; of time to spend dithering when updating objects on
                         ; landscape during gameplay
@@ -15384,22 +15417,22 @@
                         ; for 40 outer loops rather than 25, where each inner
                         ; loop dithers 255 pixels to the screen
 
-.updo7
+.updo8
 
  JSR DitherScreenBuffer ; Dither the contents of the screen buffer onto the
                         ; screen
                         ;
                         ; Note that this process does not update the entire
-                        ; object on-screen, so we will need to do that at updo8
+                        ; object on-screen, so we will need to do that at updo9
                         ; below once we have finished dithering
 
  LDA sentinelHasWon     ; If bit 7 of sentinelHasWon is set then the Sentinel
- BMI updo12             ; has won the game and we are therefore drawing the game
+ BMI updo13             ; has won the game and we are therefore drawing the game
                         ; over screen and we don't want to draw the victorious
-                        ; enemy completely, so jump to updo12 to skip the part
+                        ; enemy completely, so jump to updo13 to skip the part
                         ; where the object is fully drawn on-screen
 
-.updo8
+.updo9
 
                         ; By this point we have either finished dithering the
                         ; updated object onto the screen (if dithering was
@@ -15427,11 +15460,11 @@
  LDA L211B              ; ???
  STA loopCounter
 
- JMP updo11             ; We are now ready to copy the configured number of
+ JMP updo12             ; We are now ready to copy the configured number of
                         ; character columns from the screen buffer to the
-                        ; screen, so jump into the following loop at updo11
+                        ; screen, so jump into the following loop at updo12
 
-.updo9
+.updo10
 
                         ; We have updated an on-screen character column, so now
                         ; we move to the next character column to the right
@@ -15440,14 +15473,14 @@
  CLC
  ADC #1
  CMP #$28
- BCC updo10
+ BCC updo11
  SBC #$28
 
-.updo10
+.updo11
 
  STA L0096              ; ???
 
-.updo11
+.updo12
 
                         ; This is where we enter the screen-updating loop
 
@@ -15468,19 +15501,19 @@
  DEC loopCounter        ; Decrement the loop counter to move on to the next
                         ; character column in the updated object
 
- BNE updo9              ; Loop back to keep drawing character columns from the
+ BNE updo10             ; Loop back to keep drawing character columns from the
                         ; screen buffer until we have drawn them all
 
-.updo12
-
 .updo13
+
+.updo14
 
  LSR doNotDrawSights    ; Clear bit 7 of doNotDrawSights so the DrawSights
                         ; routine is enabled once again
 
  LDA sightsAreVisible   ; If bit 7 of sightsAreVisible is clear then the sights
- BPL updo14             ; are not currently being shown on-screen, so jump to
-                        ; updo14 to skip the following
+ BPL updo15             ; are not currently being shown on-screen, so jump to
+                        ; updo15 to skip the following
 
  SEI                    ; Disable interrupts to ensure that the screen doesn't
                         ; scroll while we are drawing the sights, as that could
@@ -15492,7 +15525,7 @@
 
  CLI                    ; Re-enable interrupts
 
-.updo14
+.updo15
 
  JMP updo1              ; We have finished updating the object, so jump to updo1
                         ; to reset the various dither-related variables and
@@ -16934,7 +16967,7 @@
 
 ; ******************************************************************************
 ;
-;       Name: DrawPolygonLines (Part 1 of 4)
+;       Name:  (Part 1 of 4)
 ;       Type: Subroutine
 ;   Category: Drawing polygons
 ;    Summary: Draw an analysed polygon into the screen buffer
@@ -16951,6 +16984,17 @@
 ;
 ;   yPolygonBottom      The pixel line number of the bottom of the polygon (the
 ;                       lowest y-coordinate in the polygon)
+;
+;   Y                   The value of screenBufferType, i.e. the type of screen
+;                       buffer that we want to draw into
+;
+;                         * 0 = left row buffer (for up/down pan)
+;                               for the first 256 bytes of the 320-byte row
+;
+;                         * 1 = right row buffer (for up/down pan)
+;                               for the last 64 bytes of the 320-byte row
+;
+;                         * 2 = column buffer (for left/right pan)
 ;
 ; ------------------------------------------------------------------------------
 ;
@@ -17017,7 +17061,16 @@
                         ; yPolygonTop, for either the screen or screen buffer
                         ; (as configured in screenOrBuffer)
 
- LDY screenBufferType   ; ???
+ LDY screenBufferType   ; Set Y to the type of screen buffer that is currently
+                        ; being used, which will be one of the following:
+                        ;
+                        ;   * 0 = left row buffer (for up/down pan)
+                        ;         for the first 256 bytes of the 320-byte row
+                        ;
+                        ;   * 1 = right row buffer (for up/down pan)
+                        ;         for the last 64 bytes of the 320-byte row
+                        ;
+                        ;   * 2 = column buffer (for left/right pan)
 
  LDA T                  ; Set A = T mod 8
  AND #%00000111         ;
@@ -17025,13 +17078,26 @@
                         ; the start of the character row that contains screen
                         ; y-coordinate T
 
- ORA screenRowAddrLo,X  ; ???
- CLC
- ADC buffersOffsetLo,Y
- STA R
- LDA screenRowAddrHi,X
- ADC #0
- STA S
+ ORA screenRowAddrLo,X  ; Calculate the following:
+                        ;
+                        ;   (S R) = A + screenRowAddr(Hi Lo) for row X
+                        ;
+                        ; starting with the low bytes
+
+ CLC                    ; And then the high bytes
+ ADC buffersOffsetLo,Y  ;
+ STA R                  ; And if this is the right row screen buffer then Y = 1,
+ LDA screenRowAddrHi,X  ; so add the following to (S R):
+ ADC #0                 ;
+ STA S                  ;   (S R) = (screenRowAddrHi A) + 96
+                        ;
+                        ; This addition is performed for all buffer types, but
+                        ; the addition is only non-zero for the right row buffer
+                        ;
+                        ; So (S R) contains the screen address of the start of
+                        ; the pixel row containing the pixel line number in
+                        ; yPolygonTop, plus a buffer offset of 96 for the right
+                        ; row buffer
 
  LDA polygonColours     ; Set A to the polygon colour byte for the polygon we
                         ; we are drawing
@@ -17655,7 +17721,7 @@
  LDY #8 * 29            ; Draw a line from column 29 to column 1
  STA (P),Y
 
-.dpol19                 ; ???
+.dpol19
 
  LDY #8 * 28            ; Draw a line from column 28 to column 1
  STA (P),Y
@@ -18105,7 +18171,7 @@
 ;   (Q P)               The address of the table that contains the altitude and
 ;                       shape data for tile row zTileRow, like this:
 ;
-;                         * (Q P) = $6000 + (zTileRow 0)
+;                         * (Q P) = $4000 + (zTileRow 0)
 ;
 ; ******************************************************************************
 
@@ -18118,7 +18184,7 @@
                         ;
                         ; This works because we only ever call this routine with
                         ; P = 0, and row zTile = 0 is at $4000, row zTile = 1 is
-                        ; at $4100 and so on ???
+                        ; at $4100 and so on
 
  LDA #31                ; Set xTileRow = 31 so we start iterating from the right
  STA xTileRow           ; end of the current row (so xTileRow iterates from 31
@@ -18364,7 +18430,7 @@
  STA S                  ; the extracted altitude data for the tile row on which
                         ; the player is standing (as zCoordHi is the integer
                         ; part of the player's z-coordinate, which is the number
-                        ; of the row containing the player) ???
+                        ; of the row containing the player)
 
                         ; We now have a short interlude to check the secret code
                         ; stash, as part of the game's anti-cracker code, and we
@@ -18565,27 +18631,51 @@
                         ; has a high enough altitude to block the player's view
                         ; of the tile corner we are analysing
 
- LDX traceStepCounter   ;???
- LDY xCoordHi
+ LDX traceStepCounter   ; Set X to the step counter, so we can count the number
+                        ; of steps in the following
+
+ LDY xCoordHi           ; Set Y to the high byte of the x-coordinate that we
+                        ; start tracing from
 
 .rvis6
 
- LDA xCoordLo           ; ???
- CLC
- ADC xVectorLo
- STA xCoordLo
- TYA
+ LDA xCoordLo           ; Set (Y xCoordLo) += xVector(Hi Lo) to move along the
+ CLC                    ; x-axis element of the gaze vector
+ ADC xVectorLo          ;
+ STA xCoordLo           ; Starting with the low bytes
+
+ TYA                    ; And then the high bytes
  ADC xVectorHi
  TAY
- LDA zCoordLo
- CLC
- ADC zVectorLo
- STA zCoordLo
- LDA S
- ADC zDeltaHi
+
+ LDA zCoordLo           ; Set (S zCoordLo) += zVector(Hi Lo) to move along the
+ CLC                    ; z-axis element of the gaze vector
+ ADC zVectorLo          ;
+ STA zCoordLo           ; Starting with the low bytes
+
+ LDA S                  ; And then the high bytes
+ ADC zVectorHi
  STA S
- LDA yCoordBot
- CLC
+
+                        ; Y starts at xCoordHi and we add xVectorHi in each step
+                        ; along the gaze vector, so this means Y contains the
+                        ; tile x-coordinate of the tile that the gaze vector is
+                        ; currently passing over
+                        ;
+                        ; In part 1 we set S to the high byte of the address for
+                        ; the extracted altitude data for the tile row on which
+                        ; the player is standing
+                        ;
+                        ; So adding zVector(Hi Lo) above updates (S R) to the
+                        ; address of the extracted altitude data for the tile
+                        ; over which we are passing
+                        ;
+                        ; This means that (S R) + Y will contain the altitude
+                        ; of the highest tile corner for the tile that we are
+                        ; passing over
+
+ LDA yCoordBot          ; Set yCoord(Hi Lo Bot) += yVector(Hi Lo Bot) to move
+ CLC                    ; along the y-axis element of the gaze vector
  ADC yVectorBot
  STA yCoordBot
  LDA yCoordLo
@@ -18594,9 +18684,20 @@
  LDA yCoordHi
  ADC yVectorHi
  STA yCoordHi
- CMP (R),Y
- BCC rvis9
- DEX
+
+ CMP (R),Y              ; If yCoordHi < (S R) + Y then the altitude of the gaze
+ BCC rvis9              ; vector is lower than the altitude of the highest point
+                        ; of the landscape on the tile over which we are
+                        ; passing, which means the gaze vector has hit the
+                        ; landscape before reaching the end
+                        ;
+                        ; So jump to rvis9 to record that this tile corner is
+                        ; not visible from the player's perspective, as it is
+                        ; hidden behind a higher part of the landscape between
+                        ; the player and the tile corner
+
+ DEX                    ; Otherwise decrement the step counter in X to keep
+                        ; moving along the vector
 
  BNE rvis6              ; If we haven't yet done all the steps, loop back to
                         ; rvis6 to do the next step in the ray-trace
@@ -29979,7 +30080,7 @@
  BNE vang5              ; If the visibility bit is set then A will be non-zero,
                         ; so skip the following instruction, leaving the entry
                         ; for this tile to contain the non-zero tile data that
-                        ; we stored in tileViewData,X at the end of part 2 ???
+                        ; we stored in tileViewData,X above
 
  STA tileViewData,X     ; The visibility bit is zero, so zero the entry in the
                         ; tileViewData table for this tile (which otherwise
@@ -29988,11 +30089,14 @@
 .vang5
 
                         ; We now need to work out the value of tileIsOnScreen
-                        ; to return
+                        ; to return, which we build up in A
                         ;
-                        ; We set tileIsOnScreen to zero at the start of the
-                        ; routine, to indicate that the tile is not on-screen
-                        ;
+                        ; We start by setting A to zero, to indicate that the
+                        ; tile is not on-screen
+
+ LDA #0                 ; Set A = 0 so we can use it to build the value of
+                        ; tileIsOnScreen to return from the subroutine
+
                         ; We now set the following bits if applicable:
                         ;
                         ;   * Set bit 7 when
@@ -30005,10 +30109,7 @@
                         ; corner is inside (but not on) the maximum yaw limit
                         ;
                         ; If the yaw limit is the screen size, then the two bits
-                        ; determine whether the tile is on-screen ???
-
- LDA #0                 ; Set A = 0 so we can use it to build the value of
-                        ; tileIsOnScreen to return from the subroutine
+                        ; determine whether the tile is on-screen
 
  LDY drawViewYawHi,X    ; If drawViewYawHi < bufferMinYawHi, jump to vang7 to
  CPY bufferMinYawHi     ; return with tileIsOnScreen = 0, as the tile is off the
@@ -31967,7 +32068,7 @@
 
 .verticalBar
 
- EQUB %00011000         ; ASCII 124 ($7C), replaced by chessBoardEnd
+ EQUB %00011000         ; ASCII 124 ($7C), replaced by chessBoardEndCap
  EQUB %00011000
  EQUB %00011000
  EQUB %00000000
@@ -33243,18 +33344,26 @@
 
 .ClearIconsScanner
 
- LDX #159               ; Clear 320 bytes
+ LDX #159               ; We clear the energy icon and scanner row by setting
+                        ; the 320 bytes in the character row to colour 1
+                        ; (black), so set a byte counter in X to clear 160 bytes
 
- LDA #%01010101         ; Colour 1
+ LDA #%01010101         ; Set A to a four-pixel byte in colour 1 (black)
 
 .enec1
 
- STA iconBuffer,X       ; ???
- STA iconBuffer+160,X
- DEX
- CPX #$FF
- BNE enec1
- RTS
+ STA iconBuffer,X       ; Set the X-th byte in the first half of the icon buffer
+                        ; to the pixel byte in A
+
+ STA iconBuffer+160,X   ; Set the X-th byte in the second half of the icon
+                        ; buffer to the pixel byte in A
+
+ DEX                    ; Decrement the byte counter
+
+ CPX #$FF               ; Loop back until we decrement the byte counter to -1,
+ BNE enec1              ; at which point we have cleared all 320 bytes
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
@@ -34745,6 +34854,19 @@
 ;    Summary: Replace four character definitions in the BBC Micro font with new
 ;             definitions
 ;
+; ------------------------------------------------------------------------------
+;
+; This routine replaces the following characters in the character definitions
+; from the BBC Micro font:
+;
+;   * The "]" character at ASCII 93 ($5D) is replaced by a right arrow
+;
+;   * The "_" character at ASCII 95 ($5F) is replaced by a hyphen
+;
+;   * The "{" character at ASCII 123 ($7B) is replaced by a chess board pattern
+;
+;   * The "|" character at ASCII 124 ($7C) is replaced by a chess board end cap
+;
 ; ******************************************************************************
 
 .UpdateFont
@@ -34765,11 +34887,11 @@
 
  LDA chessBoard,X       ; Set the X-th byte of the open curly bracket character
  STA openCurlyBracket,X ; definition to the X-th byte of the chess board
-                        ; character definition ???
+                        ; character definition
 
- LDA chessBoardEnd,X    ; Set the X-th byte of the vertical bar character
- STA verticalBar,X      ; definition to the X-th byte of the chess board end
-                        ; character definition ???
+ LDA chessBoardEndCap,X ; Set the X-th byte of the vertical bar character
+ STA verticalBar,X      ; definition to the X-th byte of the chess board end cap
+                        ; character definition
 
  DEX                    ; Decrement the byte counter
 
@@ -34843,7 +34965,7 @@
 
 ; ******************************************************************************
 ;
-;       Name: chessBoardEnd
+;       Name: chessBoardEndCap
 ;       Type: Variable
 ;   Category: Text
 ;    Summary: A replacement character definition for the vertical bar character
@@ -34851,7 +34973,7 @@
 ;
 ; ******************************************************************************
 
-.chessBoardEnd
+.chessBoardEndCap
 
  EQUB %11110000
  EQUB %11110000
@@ -35931,7 +36053,7 @@
  LDY #4
  LDA (L00F6),Y
  TAY
- LDA L9033,Y
+ LDA voiceFrequency,Y
  STA L8E80
  LDA L9133,Y
  BIT L8E82
@@ -35955,9 +36077,9 @@
 
 .C8E1A
 
- STA SID+$01,X
+ STA SID+$01,X          ; Set SID register $01 (high byte of the frequency)
  LDA L8E80
- STA SID+$00,X
+ STA SID+$00,X          ; Set SID register $00 (low byte of the frequency)
  LDY #1
  LDA (L00F6),Y
  STA SID+$04,X
@@ -36362,13 +36484,14 @@
  ADC L8E8A,X
  STA L8E8A,X
  TAY
- LDA L9033,Y
+ LDA voiceFrequency,Y
  PHA
  LDA L9133,Y
  LDY L8EBB,X
- STA SID+$01,Y
+ STA SID+$01,Y          ; Set SID register $01 (high byte of the frequency)
  PLA
- STA SID+$00,Y
+
+ STA SID+$00,Y          ; Set SID register $00 (low byte of the frequency)
 
 .C8F6D
 
@@ -36525,14 +36648,14 @@
 
 ; ******************************************************************************
 ;
-;       Name: L9033
+;       Name: voiceFrequency
 ;       Type: Variable
 ;   Category: Sound
 ;    Summary: ???
 ;
 ; ******************************************************************************
 
-.L9033
+.voiceFrequency
 
  EQUB $34, $53, $72, $91, $B1, $D1, $F2, $13
  EQUB $35, $57, $7A, $9E, $C1, $E6, $0B, $30
@@ -37388,20 +37511,20 @@
  LDA viewScreenAddr+1
  ADC screenAddr+1
 
- BMI C9427              ; ???
+ BMI dots2              ; ???
  SEC
  SBC #$20
 
-.C9427
+.dots2
 
  CMP #$FF
- BNE dots2
+ BNE dots3
  LDA screenAddr
  CMP #$40
- BCS dots4
+ BCS dots5
  LDA #$FF
 
-.dots2
+.dots3
 
  STA screenAddr+1       ; Store the high byte of the result, so we now have:
                         ;
@@ -37431,15 +37554,15 @@
                         ; slowly turn the screen to black
 
  BIT dotColour          ; If bit 7 of dotColour is set, flip the two bits of the
- BPL dots3              ; pixel so they are drawn in colour 2 (%10), for when we
+ BPL dots4              ; pixel so they are drawn in colour 2 (%10), for when we
  EOR pixelBitMask,X     ; we want to draw coloured stars instead
 
-.dots3
+.dots4
 
  STA (screenAddr),Y     ; Store the updated pixel byte in screenAddr(1 0) to
                         ; draw a black dot or a coloured star on-screen
 
-.dots4
+.dots5
 
  DEC dotCounter         ; Decrement the dot counter
 
@@ -37529,7 +37652,7 @@
 
  STA L94CF
  CLC
- ADC L0095
+ ADC yScreenOffset
  CMP #$19
  BCC C947F
  SBC #$19
@@ -37848,6 +37971,8 @@
 ;
 ;                         * 9 = Scanner box (right)
 ;
+;   xIconCounter        The column in which to draw the icon
+;
 ; ------------------------------------------------------------------------------
 ;
 ; Returns:
@@ -37860,10 +37985,23 @@
 
  PHA                    ; Store the icon type on the stack so we can preserve it
 
- LDX xIconCounter       ; ???
- CLC
- ADC #240
- STA screenStrip4,X
+                        ; The energy icons are stored in character definitions
+                        ; 240 onwards
+                        ;
+                        ;  in the
+                        ; screen strip at the top of the screen (i.e. screen
+                        ; strip 4), so we 
+
+ LDX xIconCounter       ; Set X to the column in which we want to draw the icon
+
+ CLC                    ; The character definitions for the energy icons are
+ ADC #240               ; stored in character definitions 240 onwards, so set
+                        ; A = A + 240 to point to the character number for the
+                        ; icon we want to draw
+
+ STA screenStrip4,X     ; Draw the icon by storing the character number in A in
+                        ; the X-th character block in screen strip 4 (i.e. the
+                        ; character in column X in the first row of the strip)
 
  INC xIconCounter       ; Increment the icon counter to move along to the right
                         ; by one column, as we just drew an icon
@@ -38023,7 +38161,7 @@
 .sub_C9596
 
  LDX #0
- LDA L0095
+ LDA yScreenOffset
  ASL A
  ASL A
  ASL A
@@ -38484,7 +38622,7 @@
  LDY lastPanKeyPressed
  CPY #2
  BCS C970C
- LDA L0094
+ LDA xScreenOffset
  CLC
  ADC updateOffsetHi,Y
  BPL C96D2
@@ -38499,7 +38637,7 @@
 
 .C96D8
 
- STA L0094
+ STA xScreenOffset
  CLC
  ADC updateOffsetLo,Y
  CMP #$28
@@ -38509,7 +38647,7 @@
 .C96E4
 
  STA L0096
- LDA L0095
+ LDA yScreenOffset
  STA L0097
  BIT sightsAreVisible
  BPL C9709
@@ -38531,7 +38669,7 @@
 
 .C970C
 
- LDA L0095
+ LDA yScreenOffset
  CLC
  ADC updateOffsetHi,Y
  BPL C9718
@@ -38546,7 +38684,7 @@
 
 .C971E
 
- STA L0095
+ STA yScreenOffset
  CLC
  ADC updateOffsetLo,Y
  CMP #$19
@@ -38556,7 +38694,7 @@
 .C972A
 
  STA L0097
- LDA L0094
+ LDA xScreenOffset
  STA L0096
  BIT sightsAreVisible
  BPL C9744
@@ -38980,8 +39118,8 @@
  LDA #0
  STA L0096
  STA L0097
- STA L0094
- STA L0095
+ STA xScreenOffset
+ STA yScreenOffset
  JSR sub_C9596
  LDA #6
  STA VIC+$27
@@ -40093,8 +40231,8 @@
 
  INX                    ; Increment the character number
 
- CPX #80                ; Loop back until we have stored all 40 character numbers
- BNE setc3
+ CPX #80                ; Loop back until we have stored all 40 character
+ BNE setc3              ; numbers
 
  LDA #0                 ; Set $7FE8 = 0 ???
  STA L7FE8
@@ -44798,9 +44936,9 @@
  EQUB 200 + 8
  EQUB 48
 
- EQUB 200 + 1           ; Chord 5 = 16, 28, 28 with sound counter 11 * 4 = 44 and
- EQUB 16                ; the first two notes each introduced with a counter of
- EQUB 28                ; 1 * 4 = 4
+ EQUB 200 + 1           ; Chord 5 = 16, 28, 28 with sound counter 11 * 4 = 44
+ EQUB 16                ; and the first two notes each introduced with a counter
+ EQUB 28                ; of 1 * 4 = 4
  EQUB 200 + 11
  EQUB 28
 
@@ -45264,10 +45402,10 @@
 
 .sub_CB006
 
- LDA L0094
+ LDA xScreenOffset
  ASL A
  ASL A
- ADC L0094
+ ADC xScreenOffset
  EOR #$FF
  SEC
  ADC #$C8
@@ -45901,10 +46039,10 @@
 
 .CB530
 
- LDX L0095
+ LDX yScreenOffset
  LDA L3A60,X
  CLC
- ADC L0094
+ ADC xScreenOffset
  STA L7FE8
  RTS
 
