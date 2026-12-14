@@ -6757,12 +6757,28 @@
                         ; tile corner that anchors a tile (so the tile corner
                         ; isn't along the far edge of the landscape)
 
- JSR GetTileData        ; Set A to the tile data for the tile anchored at
-                        ; (xTile, zTile), setting the C flag if the tile
-                        ; contains an object
+ JSR GetTileData        ; Set tileDataPage and Y to point to the tile data for
+                        ; the tile anchored at (xTile, zTile)
 
- LDA (tileDataPage),Y   ; ???
- CMP #$C0
+ LDA (tileDataPage),Y   ; Set A to the tile data for the tile anchored at
+                        ; (xTile, zTile), which will be set as follows:
+                        ;
+                        ;   * If the tile does not contain an object, then:
+                        ;
+                        ;     * The tile shape is in the low nibble (0 to 15)
+                        ;
+                        ;     * The tile altitude is in the high nibble (1 to
+                        ;       11)
+                        ;
+                        ;   * If the tile contains an object, then:
+                        ;
+                        ;     * Bits 0 to 5 contain the object number of the
+                        ;       object on the tile (0 to 63)
+                        ;
+                        ;   * Bits 6 and 7 are both set
+
+ CMP #%11000000         ; Set the C flag if A >= %11000000, which will be the
+                        ; case if both bit 6 and bit 7 of A are set
 
  BCS objb1              ; If the tile already contains an object, jump to objb1
                         ; to try another tile from the landscape's sequence of
@@ -7243,23 +7259,6 @@
 ;       Type: Subroutine
 ;   Category: Graphics
 ;    Summary: Reset the address of the start of screen memory
-;  Deep dive: The custom screen mode
-;
-; ------------------------------------------------------------------------------
-;
-; This routine sets the screen addresses as follows:
-;
-;   * Address of the start of screen memory in the 6845 CRTC registers = $7F80
-;
-;   * Address of the icon and scanner row at the top of the screen in
-;     iconRowAddr(1 0) = $7F80
-;
-;   * Address of the player's scrolling landscape view in viewScreenAddr(1 0) =
-;     $60C0
-;
-; Note that $7F80 + 320 = $60C0, when the wrapping of screen memory is taken
-; into consideration, so the player's scrolling landscape view in memory is one
-; character line after the icon and scanner row at the top of the screen.
 ;
 ; ******************************************************************************
 
@@ -7267,13 +7266,14 @@
 
  SEI                    ; Disable interrupts so we can update the screen address
 
- LDA #LO(screenBufferRow0)  ; ???
+ LDA #LO(screenBufferRow0)  ; Set viewScreenAddr(1 0) = screenBufferRow0 ???
  STA viewScreenAddr
  LDA #HI(screenBufferRow0)
  STA viewScreenAddr+1
 
  LDA #0                 ; ???
  STA L0094
+
  STA L0095
 
  JSR SetCharacters7C00  ; ???
@@ -11543,12 +11543,28 @@
  LDA zObject,X
  STA zTile
 
- JSR GetTileData        ; Set A to the tile data for the tile anchored at
-                        ; (xTile, zTile), setting the C flag if the tile
-                        ; contains an object
+ JSR GetTileData        ; Set tileDataPage and Y to point to the tile data for
+                        ; the tile anchored at (xTile, zTile)
 
- LDA (tileDataPage),Y   ; ???
- CMP #$C0
+ LDA (tileDataPage),Y   ; Set A to the tile data for the tile anchored at
+                        ; (xTile, zTile), which will be set as follows:
+                        ;
+                        ;   * If the tile does not contain an object, then:
+                        ;
+                        ;     * The tile shape is in the low nibble (0 to 15)
+                        ;
+                        ;     * The tile altitude is in the high nibble (1 to
+                        ;       11)
+                        ;
+                        ;   * If the tile contains an object, then:
+                        ;
+                        ;     * Bits 0 to 5 contain the object number of the
+                        ;       object on the tile (0 to 63)
+                        ;
+                        ;   * Bits 6 and 7 are both set
+
+ CMP #%11000000         ; Set the C flag if A >= %11000000, which will be the
+                        ; case if both bit 6 and bit 7 of A are set
 
  BCC dran4              ; If the C flag is clear then this tile does not already
                         ; have an object placed on it, so jump to dran4 to move
@@ -11967,12 +11983,28 @@
                         ; If we get here then A must be 32 or 33, so the key
                         ; press is either absorb or transfer
 
- JSR GetTileData        ; Set A to the tile data for the tile anchored at
-                        ; (xTile, zTile), setting the C flag if the tile
-                        ; contains an object
+ JSR GetTileData        ; Set tileDataPage and Y to point to the tile data for
+                        ; the tile anchored at (xTile, zTile)
 
- LDA (tileDataPage),Y   ; ???
- CMP #$C0
+ LDA (tileDataPage),Y   ; Set A to the tile data for the tile anchored at
+                        ; (xTile, zTile), which will be set as follows:
+                        ;
+                        ;   * If the tile does not contain an object, then:
+                        ;
+                        ;     * The tile shape is in the low nibble (0 to 15)
+                        ;
+                        ;     * The tile altitude is in the high nibble (1 to
+                        ;       11)
+                        ;
+                        ;   * If the tile contains an object, then:
+                        ;
+                        ;     * Bits 0 to 5 contain the object number of the
+                        ;       object on the tile (0 to 63)
+                        ;
+                        ;   * Bits 6 and 7 are both set
+
+ CMP #%11000000         ; Set the C flag if A >= %11000000, which will be the
+                        ; case if both bit 6 and bit 7 of A are set
 
  BCC pkey7              ; The tile does not contain an object, so jump to pkey7
                         ; to make an error sound and return from the subroutine
@@ -13424,10 +13456,11 @@
                         ; other three corners, so now we can analyse how the
                         ; gaze interacts with the shape of the tile
 
- JSR GetTileData        ; Set A to the tile data for the tile anchored at
-                        ; (xTile, zTile)
+ JSR GetTileData        ; Set tileDataPage and Y to point to the tile data for
+                        ; the tile anchored at (xTile, zTile)
 
- LDA (tileDataPage),Y   ; ???
+ LDA (tileDataPage),Y   ; Set A to the tile data for the tile anchored at
+                        ; (xTile, zTile)
 
  AND #%00001111         ; The tile shape is in the low nibble of the tile data,
                         ; so extract the tile shape into A
@@ -14191,12 +14224,28 @@
 
 .GetTileAltitude
 
- JSR GetTileData        ; Set A to the tile data for the tile anchored at
-                        ; (xTile, zTile), setting the C flag if the tile
-                        ; contains an object
+ JSR GetTileData        ; Set tileDataPage and Y to point to the tile data for
+                        ; the tile anchored at (xTile, zTile)
 
- LDA (tileDataPage),Y   ; ???
- CMP #$C0
+ LDA (tileDataPage),Y   ; Set A to the tile data for the tile anchored at
+                        ; (xTile, zTile), which will be set as follows:
+                        ;
+                        ;   * If the tile does not contain an object, then:
+                        ;
+                        ;     * The tile shape is in the low nibble (0 to 15)
+                        ;
+                        ;     * The tile altitude is in the high nibble (1 to
+                        ;       11)
+                        ;
+                        ;   * If the tile contains an object, then:
+                        ;
+                        ;     * Bits 0 to 5 contain the object number of the
+                        ;       object on the tile (0 to 63)
+                        ;
+                        ;   * Bits 6 and 7 are both set
+
+ CMP #%11000000         ; Set the C flag if A >= %11000000, which will be the
+                        ; case if both bit 6 and bit 7 of A are set
 
  BCS tile3              ; If the tile contains an object then jump to tile3
 
@@ -14790,16 +14839,30 @@
                         ; coordinate for our object; we set the y-coordinate
                         ; later
 
- JSR GetTileData        ; Set A to the tile data for the tile anchored at
-                        ; (xTile, zTile), setting the C flag if the tile
-                        ; contains an object
-                        ;
-                        ; This also sets the tile page in tileDataPage and the
-                        ; tile number in Y, so tileDataPage+Y now points to the
-                        ; tile data entry in the tileData table
+ JSR GetTileData        ; Set tileDataPage and Y to point to the tile data for
+                        ; the tile anchored at (xTile, zTile), so tileDataPage+Y
+                        ; now points to the tile data entry in the tileData
+                        ; table
 
- LDA (tileDataPage),Y   ; ???
- CMP #$C0
+ LDA (tileDataPage),Y   ; Set A to the tile data for the tile anchored at
+                        ; (xTile, zTile), which will be set as follows:
+                        ;
+                        ;   * If the tile does not contain an object, then:
+                        ;
+                        ;     * The tile shape is in the low nibble (0 to 15)
+                        ;
+                        ;     * The tile altitude is in the high nibble (1 to
+                        ;       11)
+                        ;
+                        ;   * If the tile contains an object, then:
+                        ;
+                        ;     * Bits 0 to 5 contain the object number of the
+                        ;       object on the tile (0 to 63)
+                        ;
+                        ;   * Bits 6 and 7 are both set
+
+ CMP #%11000000         ; Set the C flag if A >= %11000000, which will be the
+                        ; case if both bit 6 and bit 7 of A are set
 
  BCC objt4              ; If the C flag is clear then this tile does not already
                         ; have an object placed on it, so jump to objt4 to place
@@ -17227,7 +17290,20 @@
 
 .dpol10
 
- ORA $3E00,X                ; ???
+ ORA edgePixelsLeft,X   ; This instruction is modified in part 1 to point to the
+                        ; correct entry for the specified polygon colour:
+                        ;
+                        ;   ORA edgePixelsLeft + polygonColours,X
+                        ;
+                        ; So this inserts the left edge of the polygon into the
+                        ; right part of the pixel byte in the correct colours
+                        ; for the currently configured fill and edge colours,
+                        ; with the edge pixels starting at pixelnumber X within
+                        ; the byte and ending at the right end of the pixel byte
+                        ;
+                        ; The original value of edgePixelsLeft is just workspace
+                        ; noise and has no meaning, it just sets the high byte
+                        ; to HI(edgePixelsLeft)
 
  AND leftPixels,X       ; Clear all the pixels to the right of the right edge
  STA T                  ; and store the result in T, so this contains the pixel
@@ -22710,10 +22786,11 @@
 
 .stri3
 
- JSR GetTileData        ; Set A to the tile data for the tile anchored at
-                        ; (xTile, zTile)
+ JSR GetTileData        ; Set tileDataPage and Y to point to the tile data for
+                        ; the tile anchored at (xTile, zTile)
 
- LDA (tileDataPage),Y   ; ???
+ LDA (tileDataPage),Y   ; Set A to the tile data for the tile anchored at
+                        ; (xTile, zTile)
 
  STA stripData,X        ; Store the tile data for (xTile, zTile) into the X-th
                         ; byte in our temporary workspace
@@ -23271,10 +23348,17 @@
 
 .GetTileShape
 
- JSR GetTileData        ; Set A to the tile data for the tile anchored at
-                        ; (xTile, zTile)
+ JSR GetTileData        ; Set tileDataPage and Y to point to the tile data for
+                        ; the tile anchored at (xTile, zTile)
 
- LDA (tileDataPage),Y   ; ???
+ LDA (tileDataPage),Y   ; Set A to the tile data for the tile anchored at
+                        ; (xTile, zTile), which will be set as follows (as the
+                        ; tile is empty at this stage and does not contain an
+                        ; object:
+                        ;
+                        ;   * The tile shape is in the low nibble (0 to 15)
+                        ;
+                        ;   * The tile altitude is in the high nibble (1 to 11)
 
  AND #%00001111         ; Extract the tile altitude from the low nibble and
  STA S                  ; store it in S
@@ -23282,10 +23366,17 @@
  INC xTile              ; Move along the x-axis to fetch the next tile to the
                         ; right
 
- JSR GetTileData        ; Set A to the tile data for the tile anchored at
-                        ; (xTile, zTile)
+ JSR GetTileData        ; Set tileDataPage and Y to point to the tile data for
+                        ; the tile anchored at (xTile, zTile)
 
- LDA (tileDataPage),Y   ; ???
+ LDA (tileDataPage),Y   ; Set A to the tile data for the tile anchored at
+                        ; (xTile, zTile), which will be set as follows (as the
+                        ; tile is empty at this stage and does not contain an
+                        ; object:
+                        ;
+                        ;   * The tile shape is in the low nibble (0 to 15)
+                        ;
+                        ;   * The tile altitude is in the high nibble (1 to 11)
 
  AND #%00001111         ; Extract the tile altitude from the low nibble and
  STA V                  ; store it in V
@@ -23293,10 +23384,17 @@
  INC zTile              ; Move along the x-axis to fetch the next tile into the
                         ; screen
 
- JSR GetTileData        ; Set A to the tile data for the tile anchored at
-                        ; (xTile, zTile)
+ JSR GetTileData        ; Set tileDataPage and Y to point to the tile data for
+                        ; the tile anchored at (xTile, zTile)
 
- LDA (tileDataPage),Y   ; ???
+ LDA (tileDataPage),Y   ; Set A to the tile data for the tile anchored at
+                        ; (xTile, zTile), which will be set as follows (as the
+                        ; tile is empty at this stage and does not contain an
+                        ; object:
+                        ;
+                        ;   * The tile shape is in the low nibble (0 to 15)
+                        ;
+                        ;   * The tile altitude is in the high nibble (1 to 11)
 
  AND #%00001111         ; Extract the tile altitude from the low nibble and
  STA U                  ; store it in U
@@ -23304,10 +23402,17 @@
  DEC xTile              ; Move back along the x-axis to fetch the next tile to
                         ; the left
 
- JSR GetTileData        ; Set A to the tile data for the tile anchored at
-                        ; (xTile, zTile)
+ JSR GetTileData        ; Set tileDataPage and Y to point to the tile data for
+                        ; the tile anchored at (xTile, zTile)
 
- LDA (tileDataPage),Y   ; ???
+ LDA (tileDataPage),Y   ; Set A to the tile data for the tile anchored at
+                        ; (xTile, zTile), which will be set as follows (as the
+                        ; tile is empty at this stage and does not contain an
+                        ; object:
+                        ;
+                        ;   * The tile shape is in the low nibble (0 to 15)
+                        ;
+                        ;   * The tile altitude is in the high nibble (1 to 11)
 
  AND #%00001111         ; Extract the tile altitude from the low nibble and
  STA T                  ; store it in T
@@ -25108,7 +25213,19 @@
 
 .tred24
 
- STX xPolygonLeft       ; ???
+ STX xPolygonLeft       ; This instruction is modified above to the following:
+                        ;
+                        ;   STX into address (xPolygonAddrHi yEdgeStartLo)
+                        ;
+                        ; So this stores the current x-coordinate as we step
+                        ; along the edge, storing the coordinate in either the
+                        ; xPolygonRight or xPolygonLeft table, and storing the
+                        ; coordinate in the offset given by the y-coordinate
+                        ; of the current position along the edge we are tracing
+                        ;
+                        ; The original value of xPolygonLeft is just workspace
+                        ; noise and has no meaning, as it is modified before we
+                        ; get here
 
 .tred25
 
@@ -34334,7 +34451,8 @@
 ;       Name: ConfigureMachine
 ;       Type: Subroutine
 ;   Category: Setup
-;    Summary: ???
+;    Summary: Configure the memory layout, set the interrupt handlers, install
+;             the OS routine handlers, configure sound, set up the screen mode
 ;
 ; ******************************************************************************
 
@@ -37744,7 +37862,7 @@
 
  LDX xIconCounter       ; ???
  CLC
- ADC #$F0
+ ADC #240
  STA screenStrip4,X
 
  INC xIconCounter       ; Increment the icon counter to move along to the right
@@ -37922,28 +38040,28 @@
 .C95A9
 
  CLC
- ADC #$28
+ ADC #40
  BCS C95B2
 
 .C95AE
 
- CMP #$FB
+ CMP #251
  BCC C95B4
 
 .C95B2
 
- SBC #$C8
+ SBC #200
 
 .C95B4
 
  CMP #$33
  BCS C95BA
- ADC #$C8
+ ADC #200
 
 .C95BA
 
  STA screenStripLine,X
- CMP #$5B
+ CMP #91
  BCS C95C4
  STX L9594
 
@@ -37952,14 +38070,50 @@
  DEX
  BNE C95A5
  LDX L9594
- STX screenStrip
- LDA screenStripLine,X
- STA VIC+$12
- LDA VIC+$11
- AND #$7F
- STA VIC+$11
- LDA screenStripAddr,X
- STA VIC+$18
+
+ STX screenStrip        ; Update screenStrip with the number of the screen strip
+                        ; we are about to draw
+
+ LDA screenStripLine,X  ; Set VIC register $12 to the X-th entry from the table
+ STA VIC+$12            ; at screenStripLine, which contains the raster line for
+                        ; the next strip line (i.e. the next strip line down the
+                        ; screen, which has a strip lower number as we are
+                        ; working through them in reverse numerical order)
+
+ LDA VIC+$11            ; Clear bit 7 of VIC register $11 to set the raster
+ AND #%01111111         ; interrupt to be generated at the scan line we just set
+ STA VIC+$11            ; in VIC register $12, so that it is generated at the
+                        ; start of the next screen strip
+
+ LDA screenStripAddr,X  ; Set VIC register $18 to the X-th entry from the table
+ STA VIC+$18            ; at screenStripAddr, which sets the addresses of
+                        ; character memory for the strip we are about to draw,
+                        ; as follows:
+                        ;
+                        ;   * When drawing strip 4 at the top of the screen,
+                        ;     character memory is at offset $0000 to $07FF,
+                        ;     which is $4000 to $47FF within VIC-II bank 1
+                        ;
+                        ;   * When drawing strip 3 at the top of the screen,
+                        ;     character memory is at offset $0800 to $0FFF,
+                        ;     which is $4800 to $4FFF within VIC-II bank 1
+                        ;
+                        ;   * When drawing strip 2 at the top of the screen,
+                        ;     character memory is at offset $1000 to $17FF,
+                        ;     which is $5000 to $57FF within VIC-II bank 1
+                        ;
+                        ;   * When drawing strip 1 at the top of the screen,
+                        ;     character memory is at offset $1800 to $1FFF,
+                        ;     which is $5800 to $5FFF within VIC-II bank 1
+                        ;
+                        ;   * When drawing strip 0 at the top of the screen,
+                        ;     character memory is at offset $2000 to $27FF,
+                        ;     which is $6000 to $67FF within VIC-II bank 1
+                        ;
+                        ; Screen memory remains at offset $3C00 to $3FFF
+                        ; throughout the drawing process (i.e. $7C00 to $7FFF
+                        ; within VIC-II bank 1
+
  TXA
  CLC
  ADC #2
@@ -37970,7 +38124,8 @@
 .C95EB
 
  STA L9593
- RTS
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
