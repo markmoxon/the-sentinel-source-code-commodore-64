@@ -2508,7 +2508,7 @@
                         ;   * 2 = fill with dithered pixels in colour 0 (blue)
                         ;         and colour 3 (e.g. green in landscape 0000)
                         ;         by alternating colour 3/0/3/0 and 0/3/0/3
-                        ;         pixel bytes
+                        ;         pixel bytes (this type is unused)
                         ;
                         ;   * 3 = fill with solid colour 1 (black) and draw 240
                         ;         randomly positioned stars on the background
@@ -3115,9 +3115,14 @@
                         ;
                         ;   * Bit 7 set = do not draw the sights
 
-.L0CD8
+.performScroll
 
- EQUB 0                 ; ???
+ EQUB 0                 ; A flag that controls whether we need to perform a
+                        ; scroll of the landscape view
+                        ;
+                        ;   * Bit 7 clear = do not scroll
+                        ;
+                        ;   * Bit 7 set = do a scroll
 
  EQUB 0, 0, 0           ; These bytes appear to be unused
 
@@ -5831,7 +5836,7 @@
 ;                         * 2 = fill with dithered pixels in colour 0 (blue)
 ;                               and colour 3 (e.g. green in landscape 0000)
 ;                               by alternating colour 3/0/3/0 and 0/3/0/3
-;                               pixel bytes
+;                               pixel bytes (this type is unused)
 ;
 ;                         * 3 = fill with solid colour 1 (black) and draw 240
 ;                               randomly positioned stars on the background
@@ -6323,8 +6328,8 @@
  JSR SetColumnBufferMax ; Call SetColumnBufferMax to set the maximum and minimum
                         ; pitch angles for the column buffer
 
- LDA #0                 ; ???
- STA VIC+$15
+ LDA #%00000000         ; Clear bits 0 to 7 of VIC register $15 to disable all
+ STA VIC+$15            ; eight sprites
 
  RTS                    ; Return from the subroutine
 
@@ -8371,7 +8376,7 @@
 
 .landscapeColour3
 
- EQUB 5                 ; Enemy count = 1: blue, black, white, green ???
+ EQUB 5                 ; Enemy count = 1: blue, black, white, green
 
  EQUB 2                 ; Enemy count = 2: blue, black, yellow, red
 
@@ -8500,7 +8505,7 @@
 
 .landscapeColour2
 
- EQUB 1                 ; Enemy count = 1: blue, black, white, green ???
+ EQUB 1                 ; Enemy count = 1: blue, black, white, green
 
  EQUB 7                 ; Enemy count = 2: blue, black, yellow, red
 
@@ -16646,7 +16651,7 @@
 ;                         * 2 = fill with dithered pixels in colour 0 (blue)
 ;                               and colour 3 (e.g. green in landscape 0000)
 ;                               by alternating colour 3/0/3/0 and 0/3/0/3
-;                               pixel bytes
+;                               pixel bytes (this type is unused)
 ;
 ;                         * 3 = fill with solid colour 1 (black)
 ;
@@ -16841,6 +16846,11 @@
 ;   Category: Graphics
 ;    Summary: Pixel bytes for even pixel rows in the screen background
 ;
+; ------------------------------------------------------------------------------
+;
+; Note that background 2 is unused as screenBackground is never set to this
+; value.
+;
 ; ******************************************************************************
 
 .backgroundEven
@@ -16851,10 +16861,10 @@
  EQUB %00000000         ; Background 1 = colour 0 (even)
                         ;                colour 0 (odd)
 
- EQUB %10101010         ; Background 2 = colour 3/0/3/0 (even) ???
-                        ;                colour 0/3/0/3 (odd)
+ EQUB %10101010         ; Background 2 = colour 2 (even)
+                        ;                colour 1 (odd)
 
- EQUB %01010101         ; Background 3 = colour 1 (even) ???
+ EQUB %01010101         ; Background 3 = colour 1 (even)
                         ;                colour 1 (odd)
 
 ; ******************************************************************************
@@ -16864,20 +16874,25 @@
 ;   Category: Graphics
 ;    Summary: Pixel bytes for odd pixel rows in the screen background
 ;
+; ------------------------------------------------------------------------------
+;
+; Note that background 2 is unused as screenBackground is never set to this
+; value.
+;
 ; ******************************************************************************
 
 .backgroundOdd
 
- EQUB %01010101         ; Background 0 = colour 0 (even) ???
+ EQUB %01010101         ; Background 0 = colour 0 (even)
                         ;                colour 1 (odd)
 
- EQUB %00000000         ; Background 1 = colour 0 (even) ???
+ EQUB %00000000         ; Background 1 = colour 0 (even)
                         ;                colour 0 (odd)
 
- EQUB %01010101         ; Background 2 = colour 3/0/3/0 (even) ???
-                        ;                colour 0/3/0/3 (odd)
+ EQUB %01010101         ; Background 2 = colour 2 (even)
+                        ;                colour 1 (odd)
 
- EQUB %01010101         ; Background 3 = colour 1 (even) ???
+ EQUB %01010101         ; Background 3 = colour 1 (even)
                         ;                colour 1 (odd)
 
 ; ******************************************************************************
@@ -16892,7 +16907,7 @@
 
 .pixelBitMask
 
- EQUB %11000000         ; Pixel bit mask with pixel 0 set ???
+ EQUB %11000000         ; Pixel bit mask with pixel 0 set
 
  EQUB %00110000         ; Pixel bit mask with pixel 1 set
 
@@ -16912,7 +16927,7 @@
 
 .colourPixels
 
- EQUB %00000000         ; Four pixels of colour 0 ???
+ EQUB %00000000         ; Four pixels of colour 0
 
  EQUB %01010101         ; Four pixels of colour 1
 
@@ -16987,7 +17002,7 @@
 
  EQUB LO(0)             ; Column buffer
 
- EQUB LO(160)           ; ???
+ EQUB LO(160)           ; Overflow buffer for drawing wide objects
 
 ; ******************************************************************************
 ;
@@ -16995,13 +17010,19 @@
 ;       Type: Variable
 ;   Category: Screen buffer
 ;    Summary: An offset to add to the address of the right column screen buffer
-;             (low byte)
+;             (high byte)
 ;
 ; ******************************************************************************
 
 .buffersOffsetHi
 
- EQUB 0, 0, 0, 0        ; This variable is unused in this version of the game
+ EQUB HI(0)             ; Left row buffer
+
+ EQUB HI(96)            ; Right row buffer
+
+ EQUB HI(0)             ; Column buffer
+
+ EQUB HI(160)           ; Overflow buffer for drawing wide objects
 
 ; ******************************************************************************
 ;
@@ -28920,7 +28941,8 @@
 
  STA scannerUpdate      ; Set scannerUpdate to zero to prevent scanner updates
 
- STA $D015              ; ???
+ STA VIC+$15            ; Clear bits 0 to 7 of VIC register $15 to disable all
+                        ; eight sprites
 
  LDA playerObject       ; Set viewingObject to the object number of the player,
  STA viewingObject      ; so the landscape view gets drawn from the perspective
@@ -29236,10 +29258,12 @@
 
 .game10
 
- LDA L0CD8              ; If bit 7 of L0CD8 is clear, jump to C3680 to skip the
- BPL C3680              ; following ???
+ LDA performScroll      ; If bit 7 of performScroll is clear then we do not need
+ BPL C3680              ; to do a scroll of the landscape view, sojump to C3680
+                        ; to skip the following
 
- JSR sub_C96C0
+ JSR sub_C96C0          ; ???
+
  JSR ScrollCharacters
 
  LDA activateSentinel   ; If bit 7 of activateSentinel is set then the Sentinel
@@ -29250,8 +29274,9 @@
 
 .C367B
 
- LDA #%00000000         ; Clear bit 7 of L0CD8 ???
- STA L0CD8
+ LDA #%00000000         ; Clear bit 7 of performScroll to flag that we have done
+ STA performScroll      ; a scroll of the landscape view, as flagged in the
+                        ; interrupt routine
 
 .C3680
 
@@ -30287,8 +30312,8 @@
  DEX                    ; Decrement the byte counter in X twice, so we fill
  DEX                    ; every other byte in the buffer
 
- BPL FillRowBuffers     ; Loop back until we have filled the number of bytes
-                        ; specified in X
+ BPL FillRowBuffers     ; Loop back until we have filled the buffer from the
+                        ; start
 
  RTS                    ; Return from the subroutine
 
@@ -30559,12 +30584,9 @@
 ; This table contains addresses for each of the 24 character rows in the
 ; player's scrolling landscape view in screen memory.
 ;
-; In its default, unscrolled state, screen memory starts at $7F80, so the
-; address of the first row in the player's scrolling landscape view (i.e. the
-; second row on-screen below the energy icon and scanner row) is $7F80 + 320,
-; or $60C0 (as screen memory wraps around from $8000 back to $6000).
-;
-; See the ResetScreenAddress routine for more details.
+; Screen memory starts at $E000, so the address of the first row in the player's
+; scrolling landscape view (i.e. the second row on-screen below the energy icon
+; and scanner row) is $E000 + 320, or $E140.
 ;
 ; ******************************************************************************
 
@@ -30572,7 +30594,7 @@
 
  FOR I%, 0, 23
 
-  EQUB LO($E140 + (I% * $140)) ; ???
+  EQUB LO($E140 + (I% * $140))
 
  NEXT
 
@@ -30640,12 +30662,9 @@
 ; This table contains addresses for each of the 24 character rows in the
 ; player's scrolling landscape view in screen memory.
 ;
-; In its default, unscrolled state, screen memory starts at $7F80, so the
-; address of the first row in the player's scrolling landscape view (i.e. the
-; second row on-screen below the energy icon and scanner row) is $7F80 + 320,
-; or $60C0 (as screen memory wraps around from $8000 back to $6000).
-;
-; See the ResetScreenAddress routine for more details.
+; Screen memory starts at $E000, so the address of the first row in the player's
+; scrolling landscape view (i.e. the second row on-screen below the energy icon
+; and scanner row) is $E000 + 320, or $E140.
 ;
 ; ******************************************************************************
 
@@ -30653,7 +30672,7 @@
 
  FOR I%, 0, 23
 
-  EQUB HI($E140 + (I% * $140)) ; ???
+  EQUB HI($E140 + (I% * $140))
 
  NEXT
 
@@ -33606,7 +33625,7 @@
 
  LDA U                  ; ???
  BNE C865D
- STX $D021
+ STX VIC+$21
  JMP C8696
 
 .C865D
@@ -33614,7 +33633,7 @@
  CMP #2
  BNE C866A
  STX L869C
- STX $D023
+ STX VIC+$23
  JMP C8696
 
 .C866A
@@ -33633,7 +33652,7 @@
 .C867A
 
  TXA
- STA $D022
+ STA VIC+$22
  ASL A
  ASL A
  ASL A
@@ -33716,13 +33735,13 @@
 ;
 ; If the argument to SetColourPalette is $87, the palette is set as follows:
 ;
-;   * Colour 0 = 4 (blue)
+;   * Colour 0 = 6 (blue)
 ;
 ;   * Colour 1 = 0 (black)
 ;
-;   * Colour 2 = 1 (red)
+;   * Colour 2 = 2 (red)
 ;
-;   * Colour 3 = 3 (yellow)
+;   * Colour 3 = 7 (yellow)
 ;
 ; This palette is fixed and is used for the title screens.
 ;
@@ -33730,7 +33749,7 @@
 
 .colourPalettes
 
- EQUB 6, 0, 3, 7        ; Palette with SetColourPalette offset 3 ???
+ EQUB 6, 0, 3, 7        ; Palette with SetColourPalette offset 3
 
  EQUB 6, 0, 2, 7        ; Palette with SetColourPalette offset 7
 
@@ -34047,16 +34066,31 @@
 
  JSR FlushSoundBuffers  ; Flush all the sound channel buffers
 
- LDA #0                 ; ???
- STA $D015
- LDX #$27
- LDA #$F0
+                        ; Ww start by clearing the energy icon and scanner row
+                        ; at the top of the screen
 
-.loop_C87BE
+ LDA #%00000000         ; Clear bits 0 to 7 of VIC register $15 to disable all
+ STA VIC+$15            ; eight sprites
 
- STA screenStrip4,X
- DEX
- BPL loop_C87BE
+                        ; We now clear the top row by setting all characters in
+                        ; screen memory to character 240, which is the blank
+                        ; character
+
+ LDX #39                ; We need to set 40 characters to clear the whole row,
+                        ; so set a loop counter in X
+
+ LDA #240               ; Set A to 240, the character we want to poke into
+                        ; screen memory
+
+.gamo1
+
+ STA screenStrip4,X     ; Set the X-th character of screen strip 4 (the top
+                        ; strip) to 240
+
+ DEX                    ; Decrement the loop counter
+
+ BPL gamo1              ; Loop back until all 40 characters in the top row have
+                        ; been cleared
 
  LDA #6                 ; Set soundEffect = 6 so the sound is processed as the
  STA soundEffect        ; game over sound
@@ -38531,11 +38565,10 @@
 
                         ; If we get here then we still have scrollCounter steps
                         ; to complete in the current scrolling process, so we
-                        ; now do one scrolling step (ScrollPlayerView decrements
-                        ; the counter in scrollCounter)
+                        ; now flag that we need to do one scrolling step
 
- LDA #%10000000         ; Set bit 7 of L0CD8 ???
- STA L0CD8
+ LDA #%10000000         ; Set bit 7 of performScroll to flag that we need to
+ STA performScroll      ; scroll the landscape view in the main game loop
 
 .irqh6
 
@@ -38543,8 +38576,14 @@
  BMI irqh7              ; has not yet been activated at the start of the game,
                         ; so jump to irqh7 to skip the following
 
- LDA L0CD8              ; ???
- BMI irqh7
+ LDA performScroll      ; If bit 7 of performScroll is set then we need to do a
+ BMI irqh7              ; scroll of the landscape view in the main game loop
+                        ; once we are done with the interrupt handler, so jump
+                        ; to irqh7 to skip the following
+                        ;
+                        ; We will update the enemy timers in the main loop when
+                        ; scrolling, so this means we only update the scanner
+                        ; when we are not scrolling
 
  JSR UpdateEnemyTimers  ; Update the timers that control the enemy tactics
 
