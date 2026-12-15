@@ -309,6 +309,9 @@
                         ;         for the last 64 bytes of the 320-byte row
                         ;
                         ;   * 2 = column buffer (for left/right pan)
+                        ;
+                        ;   * 3 = overflow buffer (for drawing objects that are
+                        ;         too wide to fit into the left row buffer ???
 
 .bufferOriginHi
 
@@ -1541,17 +1544,19 @@
 
  SKIP 1                 ; ???
 
-.L0099
+.toAddr2
 
  SKIP 2                 ; ???
 
 .xSightsSprite
 
- SKIP 1                 ; ???
+ SKIP 1                 ; The on-screen x-coordinate of the sights to use when
+                        ; positioning the sights sprite
 
 .ySightsSprite
 
- SKIP 1                 ; ???
+ SKIP 1                 ; The on-screen x-coordinate of the sights to use when
+                        ; positioning the sights sprite
 
 .L009D
 
@@ -1579,19 +1584,27 @@
 
 .angle1LoAddr
 
- SKIP 2                 ; ???
+ SKIP 2                 ; The address of the angle1Lo table, which caches the
+                        ; low byte of each tile corner's yaw angle from the
+                        ; perspective of the player
 
 .angle1HiAddr
 
- SKIP 2                 ; ???
+ SKIP 2                 ; The address of the angle1Hi table, which caches the
+                        ; high byte of each tile corner's yaw angle from the
+                        ; perspective of the player
 
 .angle2LoAddr
 
- SKIP 2                 ; ???
+ SKIP 2                 ; The address of the angle2Lo table, which caches the
+                        ; low byte of each tile corner's pitch angle from the
+                        ; perspective of the player
 
 .angle2HiAddr
 
- SKIP 2                 ; ???
+ SKIP 2                 ; The address of the angle2Hi table, which caches the
+                        ; high byte of each tile corner's pitch angle from the
+                        ; perspective of the player
 
 .pitchAdjustment
 
@@ -1614,17 +1627,19 @@
 
  SKIP 2                 ; ???
 
-.L00F2
+.osword10Block
 
- SKIP 2                 ; ??? OSWORD 10 block address
+ SKIP 2                 ; The address of the parameter block passed to the
+                        ; OSWORD 10 call, as implemented in HandleOSWORD10
 
 .L00F4
 
  SKIP 2                 ; ???
 
-.L00F6
+.osword7Block
 
- SKIP 2                 ; ??? OSWORD 7 block address
+ SKIP 2                 ; The address of the parameter block passed to the
+                        ; OSWORD 7 call, as implemented in HandleOSWORD7
 
 ; ******************************************************************************
 ;
@@ -3343,7 +3358,7 @@
 ;
 ;       Name: L7FE8
 ;       Type: Variable
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -7144,7 +7159,7 @@
 ;
 ;       Name: L130B
 ;       Type: Variable
-;   Category: ???
+;   Category: Gameplay
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -7295,21 +7310,25 @@
 
 .InitialiseSights
 
- LDA VIC+$10            ; ???
- AND #$FE
- STA VIC+$10
+ LDA VIC+$10            ; Clear bit 0 of VIC register $10 to clear bit 9 of the
+ AND #%11111110         ; x-coordinate for sprite 0, so it is in the range 0 to
+ STA VIC+$10            ; 255
 
  LDA #80                ; Set the on-screen x-coordinate of the sights to 80,
  STA xSights            ; which is in the middle of the 160-pixel wide screen
 
- STA xSightsSprite      ; ???
+ STA xSightsSprite      ; Store the on-screen x-coordinate of the sights in
+                        ; xSightsSprite so we can use it to position the sprite
+                        ; in DrawSights
 
  LDA #95                ; Set the on-screen y-coordinate of the sights to 95,
  STA ySights            ; which is in the middle of the 192-pixel high player's
                         ; view (which is the whole screen apart from the energy
                         ; icon and scanner row at the top)
 
- STA ySightsSprite      ; ???
+ STA ySightsSprite      ; Store the on-screen y-coordinate of the sights in
+                        ; ySightsSprite so we can use it to position the sprite
+                        ; in DrawSights
 
  RTS                    ; Return from the subroutine
 
@@ -10845,7 +10864,10 @@
  LDA soundEffect        ; Set A to soundEffect, which determines how the current
                         ; sound is processed by the ProcessSound routine
 
- STA L1972              ; ???
+ STA soundEffectStore   ; Store the value of soundEffect in soundEffectStore so
+                        ; we can retrieve it below, though this isn't required
+                        ; as we don't change the value of A between now and the
+                        ; LDA soundEffectStore instruction below
 
  CPY soundEffect        ; Set the flags on the comparison of the current setting
                         ; of soundEffect and the value of Y
@@ -10874,7 +10896,7 @@
  BEQ pdra5              ; If the value of soundEffect has not changed, jump to
                         ; pdra5 to return from the subroutine
 
- LDA L1972              ; ???
+ LDA soundEffectStore   ; Set A to the value of soundEffect that we stored above
 
  CMP #3                 ; We set A to soundEffect above, so if soundEffect = 3,
  BEQ pdra5              ; which denotes that we are currently applying the music
@@ -10891,14 +10913,14 @@
 
 ; ******************************************************************************
 ;
-;       Name: L1972
+;       Name: soundEffectStore
 ;       Type: Variable
-;   Category: Gameplay
-;    Summary: ???
+;   Category: Sound
+;    Summary: Stores the value of soundEffect in GetPlayerDrain
 ;
 ; ******************************************************************************
 
-.L1972
+.soundEffectStore
 
  EQUB 0
 
@@ -15258,8 +15280,8 @@
  LDY #24                ; Set Y = 24 to pass to FillScreen, so we fill 24
                         ; character rows of the screen buffer
 
- LDX L211B              ; Set X = L211B to pass to FillScreen, so we
-                        ; fill L211B character columns in the screen
+ LDX objYawWidthStore   ; Set X = objYawWidthStore to pass to FillScreen, so we
+                        ; fill objYawWidthStore character columns in the screen
                         ; buffer ???
 
  JSR FillScreen         ; Call FillScreen to fill the screen buffer with the
@@ -15276,8 +15298,9 @@
                         ; then screenBackground will be 3 and the background
                         ; will be a black screen with stars
 
- LDA #0                 ; ???
- STA L2119
+ LDA #0                 ; Set overflowBuffer to zero so we start by drawing the
+ STA overflowBuffer     ; object in the left row buffer rather than the overflow
+                        ; buffer
 
 .updo3
 
@@ -15298,7 +15321,8 @@
 
  LDA objectYawAngle,X   ; Set A to the yaw angle for the viewing object
 
- STA L211A              ; ???
+ STA objYawAngleStore   ; Store the yaw angle in objYawAngleStore so we can
+                        ; retrieve it
 
  ADC yawAdjustmentHi    ; Add yawAdjustmentHi to the yaw angle for the viewing
  STA objectYawAngle,X   ; object, so the viewing object is now looking directly
@@ -15327,9 +15351,15 @@
                         ; buffer contains as much of the visible part of the
                         ; object as possible
 
- LDA L2119              ; ???
- BEQ updo4
- STA screenBufferType
+ LDA overflowBuffer     ; If overflowBuffer is zero then we are not drawing an
+ BEQ updo4              ; object that it too wide to fit in the left row buffer,
+                        ; so skip the following instruction
+
+ STA screenBufferType   ; If we get here then overflowBuffer has been set to 3,
+                        ; so set screenBufferType = 3 to denote that we are
+                        ; drawing the overflow of the object from the left row
+                        ; buffer (as the object is too wide to fit into the 256
+                        ; bytes of the left part of the row)
 
 .updo4
 
@@ -15359,7 +15389,7 @@
  STA yawAdjustmentLo    ; again, it doesn't include the yaw adjustment for
                         ; drawing this object
 
- LDA L211A              ; ???
+ LDA objYawAngleStore   ; ???
  STA objectYawAngle,X
  LDA objYawOffset
  CLC
@@ -15371,8 +15401,10 @@
  BEQ updo6
  STA objYawWidth
  STA bufferColumns
- LDA #3
- STA L2119
+
+ LDA #3                 ; Set overflowBuffer to 3 so we draw the rest of the
+ STA overflowBuffer     ; object in the overflow buffer ???
+
  JMP updo3
 
 .updo6
@@ -15386,7 +15418,8 @@
 
  LDA #2                 ; ???
  STA screenBufferType
- LDA L211C
+
+ LDA objYawOffsetStore
  CLC
  ADC xScreenOffset
  CMP #$28
@@ -15457,7 +15490,7 @@
 
  CLI                    ; Re-enable interrupts
 
- LDA L211B              ; ???
+ LDA objYawWidthStore   ; ???
  STA loopCounter
 
  JMP updo12             ; We are now ready to copy the configured number of
@@ -15779,7 +15812,8 @@
                         ; of the left edge of the object from the left edge of
                         ; the screen, in character columns
 
- STA L211C              ; ???
+ STA objYawOffsetStore  ; Store the yaw offset in objYawOffsetStore so we can
+                        ; retrieve it in DrawUpdateObject
 
                         ; We now check the object against the right edge of the
                         ; screen
@@ -15833,7 +15867,8 @@
                         ; yaw offsets into account, as we have ignored the low
                         ; byte in T for this calculation
 
- STA L211B              ; ???
+ STA objYawWidthStore   ; Store the object width in objYawWidthStore so we can
+                        ; retrieve it in DrawUpdateObject and DitherScreenBuffer
 
  BEQ objv6              ; If objYawWidth = 0 then the object has no on-screen
                         ; width, so jump to objv6 to return from the subroutine
@@ -15898,53 +15933,54 @@
 
 ; ******************************************************************************
 ;
-;       Name: L2119
+;       Name: overflowBuffer
 ;       Type: Variable
 ;   Category: Drawing 3D objects
-;    Summary: ???
+;    Summary: A flag that stores the type of screen buffer needed when an object
+;             is being updated and is wider than the left row buffer
 ;
 ; ******************************************************************************
 
-.L2119
+.overflowBuffer
 
  EQUB 0
 
 ; ******************************************************************************
 ;
-;       Name: L211A
+;       Name: objYawAngleStore
 ;       Type: Variable
 ;   Category: Drawing 3D objects
-;    Summary: ???
+;    Summary: Stores the value of objectYawAngle in DrawUpdatedObject
 ;
 ; ******************************************************************************
 
-.L211A
+.objYawAngleStore
 
  EQUB 0
 
 ; ******************************************************************************
 ;
-;       Name: L211B
+;       Name: objYawWidthStore
 ;       Type: Variable
 ;   Category: Drawing 3D objects
-;    Summary: ???
+;    Summary: Stores the value of objYawWidth in GetObjVisibility
 ;
 ; ******************************************************************************
 
-.L211B
+.objYawWidthStore
 
  EQUB 0
 
 ; ******************************************************************************
 ;
-;       Name: L211C
+;       Name: objYawOffsetStore
 ;       Type: Variable
 ;   Category: Drawing 3D objects
-;    Summary: ???
+;    Summary: Stores the value of objYawOffset in GetObjVisibility
 ;
 ; ******************************************************************************
 
-.L211C
+.objYawOffsetStore
 
  EQUB 0
 
@@ -16951,6 +16987,8 @@
 
  EQUB LO(0)             ; Column buffer
 
+ EQUB LO(160)           ; ???
+
 ; ******************************************************************************
 ;
 ;       Name: buffersOffsetHi
@@ -16963,7 +17001,7 @@
 
 .buffersOffsetHi
 
- EQUB $A0, 0, 0, 0, 0   ; This variable is unused in this version of the game
+ EQUB 0, 0, 0, 0        ; This variable is unused in this version of the game
 
 ; ******************************************************************************
 ;
@@ -18947,7 +18985,7 @@
  CLC                    ;
  ADC #$40               ; So this is the high byte of the address of the
                         ; extracted altitude for row X, starting from $5E and
-                        ; working down to $40 as we iterate over each row ???
+                        ; working down to $40 as we iterate over each row
 
  STA Q                  ; Set the high byte of (Q P) to A, so (Q P) points to
                         ; the extracted altitude data for row X
@@ -20497,16 +20535,22 @@
 
 .GetTileViewAngles
 
- BIT screenMode         ; ???
- BPL C2845
+ BIT screenMode         ; If bit 7 of screenMode is clear then the screen is in
+ BPL tang1              ; multicolour bitmap mode and this is not the main game
+                        ; screen, so skip the following to calculate the tile
+                        ; angles without using the cache
+
+                        ; This is the main game screen, so we can use the cache
+                        ; of tile pitch and yaw angles to speed up the
+                        ; calculation of the tile angles
 
  JMP SetTileViewAngles  ; Calculate the tile's visibility using the cache of
-                        ; pitch and yaw angles, which was populated by the
+                        ; tile pitch and yaw angles, which was populated by the
                         ; CacheTileAngles routine, and return the same set of
                         ; data as GetTileViewAngles, returning from the
                         ; subroutine using a tail call
 
-.C2845
+.tang1
 
  STY xTile              ; Store the tile column in xTile, so we can analyse the
                         ; tile at (xTile, zTile)
@@ -20550,7 +20594,7 @@
                         ; So this is the delta along the x-axis between the
                         ; viewer and the tile that we are analysing
 
- BPL tang1              ; If the result is positive then jump to tang1 to skip
+ BPL tang2              ; If the result is positive then jump to tang2 to skip
                         ; the following
 
  LDA #0                 ; Negate the result to make it positive, so we now have:
@@ -20560,7 +20604,7 @@
  LDA #0
  SBC xDeltaHi
 
-.tang1
+.tang2
 
  STA xDeltaAbsoluteHi   ; Set xDeltaAbsoluteHi = |xDeltaHi|
                         ;
@@ -20591,7 +20635,7 @@
                         ; So this is the delta along the z-axis between the
                         ; viewer and the tile that we are analysing
 
- BPL tang2              ; If the result is positive then jump to tang2 to skip
+ BPL tang3              ; If the result is positive then jump to tang3 to skip
                         ; the following
 
  LDA #0                 ; Negate the result to make it positive, so we now have:
@@ -20601,7 +20645,7 @@
  LDA #0
  SBC zDeltaHi
 
-.tang2
+.tang3
 
  STA zDeltaAbsoluteHi   ; Set zDeltaAbsoluteHi = |zDeltaHi|
                         ;
@@ -20734,10 +20778,10 @@
                         ; DrawLandscapeView is working with tiles
 
  BIT viewingArcRightYaw ; If bit 7 of the quadrant containing the right edge of
- BMI tang4              ; the viewing arc is set, jump to tang4
+ BMI tang5              ; the viewing arc is set, jump to tang5
 
- BVS tang3              ; If bit 6 of the quadrant containing the right edge of
-                        ; the viewing arc is set, jump to tang3
+ BVS tang4              ; If bit 6 of the quadrant containing the right edge of
+                        ; the viewing arc is set, jump to tang4
 
                         ; If we get here then:
                         ;
@@ -20754,9 +20798,9 @@
 
  LDY zTile              ; Set Y = zTile
 
- JMP tang6              ; Jump to tang6 to keep going
+ JMP tang7              ; Jump to tang7 to keep going
 
-.tang3
+.tang4
 
                         ; If we get here then:
                         ;
@@ -20779,15 +20823,15 @@
  SBC xTile
  TAY
 
- JMP tang6              ; Jump to tang6 to keep going
+ JMP tang7              ; Jump to tang7 to keep going
 
-.tang4
+.tang5
 
                         ; If we get here then bit 7 of the quadrant containing
                         ; the right edge of the viewing arc is set
 
- BVS tang5              ; If bit 6 of the quadrant containing the right edge of
-                        ; the viewing arc is set, jump to tang5
+ BVS tang6              ; If bit 6 of the quadrant containing the right edge of
+                        ; the viewing arc is set, jump to tang6
 
                         ; If we get here then:
                         ;
@@ -20810,9 +20854,9 @@
  SBC zTile
  TAY
 
- JMP tang6              ; Jump to tang6 to keep going
+ JMP tang7              ; Jump to tang7 to keep going
 
-.tang5
+.tang6
 
                         ; If we get here then:
                         ;
@@ -20835,7 +20879,7 @@
 
  LDY xTile              ; Set Y = yTile
 
-.tang6
+.tang7
 
                         ; We now have the tile coordinates for the tile that we
                         ; are analysing, but in 3D world coordinates, so we can
@@ -20922,11 +20966,11 @@
                         ; the tile data from tileDataPage(1 0)
 
  CMP #%11000000         ; If both bits 6 and 7 are set in the tile data then the
- BCC tang8              ; tile we are analysing contains an object, in which
+ BCC tang9              ; tile we are analysing contains an object, in which
                         ; case keep going, otherwise there is no object on the
-                        ; tile so jump to tang8
+                        ; tile so jump to tang9
 
-.tang7
+.tang8
 
                         ; If we get here then the tile we are analysing contains
                         ; an object and the tile data is in A
@@ -20939,9 +20983,9 @@
  LDA objectFlags,Y      ; Set A to the object flags for the object on the tile
 
  CMP #%01000000         ; If bit 6 of the object flags for object #Y is set
- BCS tang7              ; then object #Y is stacked on top of another object,
+ BCS tang8              ; then object #Y is stacked on top of another object,
                         ; and that object number is in bits 0 to 5 of the object
-                        ; flags, so jump to tang7 to extract that object number
+                        ; flags, so jump to tang8 to extract that object number
                         ; from A and check the flags again (so this works down
                         ; through the stack of objects until we reach the object
                         ; at the bottom of the stack)
@@ -20950,11 +20994,11 @@
  STA U                  ; itself, so set U to the y-coordinate of that object,
                         ; which will be the tile altitude
 
- JMP tang9              ; Jump to tang9 to keep going, leaving the tile's entry
+ JMP tang10             ; Jump to tang10 to keep going, leaving the tile's entry
                         ; in the tileViewData table alone (so it still contains
                         ; the tile data that we stored in part 2)
 
-.tang8
+.tang9
 
                         ; If we get here then the tile we are analysing does not
                         ; contain an object and the tile data is in A, with Y
@@ -21011,7 +21055,7 @@
  LDY T                  ; Fetch the Y-th bit from the visibility byte, which
  AND visibileBitMask,Y  ; contains the specific visibility bit for this tile
 
- BNE tang9              ; If the visibility bit is set then A will be non-zero,
+ BNE tang10             ; If the visibility bit is set then A will be non-zero,
                         ; so skip the following instruction, leaving the entry
                         ; for this tile to contain the non-zero tile data that
                         ; we stored in tileViewData,X at the end of part 2
@@ -21020,7 +21064,7 @@
                         ; tileViewData table for this tile (which otherwise
                         ; would contain the tile data that we set in part 2)
 
-.tang9
+.tang10
 
  LDX viewingObject      ; Set X to the number of the object that is viewing the
                         ; landscape
@@ -21095,25 +21139,25 @@
                         ; If the yaw limit is the screen size, then the two bits
                         ; determine whether the tile is on-screen
 
- LDA drawViewYawHi,Y    ; If drawViewYawHi < bufferMinYawHi, jump to tang11 to
+ LDA drawViewYawHi,Y    ; If drawViewYawHi < bufferMinYawHi, jump to tang12 to
  CMP bufferMinYawHi     ; return with tileIsOnScreen = 0, as the tile is off the
- BCC tang11             ; left of the screen edge
+ BCC tang12             ; left of the screen edge
 
- BNE tang10             ; If drawViewYawHi > bufferMinYawHi, jump to tang10 with
+ BNE tang11             ; If drawViewYawHi > bufferMinYawHi, jump to tang11 with
                         ; the C flag set to set bit 7 of tileIsOnScreen
 
                         ; If we get here then drawViewYawHi = bufferMinYawHi, so
                         ; we now check the low bytes
 
- LDA drawViewYawLo,Y    ; If drawViewYawLo < bufferMinYawLo, jump to tang11 to
+ LDA drawViewYawLo,Y    ; If drawViewYawLo < bufferMinYawLo, jump to tang12 to
  CMP bufferMinYawLo     ; return with tileIsOnScreen = 0
- BCC tang11
+ BCC tang12
 
  LDA drawViewYawHi,Y    ; If we get here then drawViewYawLo >= bufferMinYawLo,
                         ; so the C flag is set, and we set A to drawViewYawHi
                         ; for the comparison below
 
-.tang10
+.tang11
 
                         ; If we get here then the C flag is set, as we have to
                         ; pass through a BCC to get here
@@ -21122,8 +21166,8 @@
                         ; tile is on or to the right of the minimum yaw limit,
                         ; i.e. to the right of the left edge of the screen
 
- CMP bufferMaxYawHi     ; If drawViewYawHi < bufferMaxYawHi, jump to tang11 to
- BCC tang11             ; return from the routine with bit 0 of tileIsOnScreen
+ CMP bufferMaxYawHi     ; If drawViewYawHi < bufferMaxYawHi, jump to tang12 to
+ BCC tang12             ; return from the routine with bit 0 of tileIsOnScreen
                         ; clear
 
                         ; If we get here then drawViewYawHi >= bufferMaxYawHi,
@@ -21133,7 +21177,7 @@
                         ; is to the right of the maximum yaw limit, i.e. to the
                         ; right of the right edge of the screen
 
-.tang11
+.tang12
 
  LDY yStoreTileView     ; Restore Y so that it's preserved
 
@@ -23851,7 +23895,7 @@
                         ; Colours for the first face in a two-face tile, or the
                         ; only face in a one-face tile
 
- EQUB 3 << 2 + 3 << 4   ; Shape  0: fill colour 3 (green), edge colour 3 (blue)
+ EQUB 3 << 2 + 3 << 4   ; Shape  0: fill colour 3 (green), edge colour 3 (green)
  EQUB 1 << 2 + 0 << 4   ; Shape  1: fill colour 1 (black), edge colour 0 (blue)
  EQUB 1 << 2 + 0 << 4   ; Shape  2: fill colour 1 (black), edge colour 0 (blue)
  EQUB 2 << 2 + 0 << 4   ; Shape  3: fill colour 2 (white), edge colour 0 (blue)
@@ -23870,22 +23914,22 @@
 
                         ; Colours for the second face in a two-face tile
 
- EQUB 0 << 2 + 0 << 4   ; Shape  0: fill colour 3 (green), edge colour 0 (blue)
- EQUB 0 << 2 + 0 << 4   ; Shape  1: fill colour 1 (black), edge colour 0 (blue)
- EQUB 2 << 2 + 0 << 4   ; Shape  2: fill colour 1 (black), edge colour 0 (blue)
- EQUB 1 << 2 + 0 << 4   ; Shape  3: fill colour 2 (white), edge colour 0 (blue)
+ EQUB 0 << 2 + 0 << 4   ; Shape  0: fill colour 0 (blue),  edge colour 0 (blue)
+ EQUB 0 << 2 + 0 << 4   ; Shape  1: fill colour 0 (blue),  edge colour 0 (blue)
+ EQUB 2 << 2 + 0 << 4   ; Shape  2: fill colour 2 (white), edge colour 0 (blue)
+ EQUB 1 << 2 + 0 << 4   ; Shape  3: fill colour 1 (black), edge colour 0 (blue)
  EQUB 2 << 2 + 0 << 4   ; Shape  4: fill colour 2 (white), edge colour 0 (blue)
- EQUB 0 << 2 + 0 << 4   ; Shape  5: fill colour 2 (white), edge colour 0 (blue)
- EQUB 2 << 2 + 0 << 4   ; Shape  6: fill colour 1 (black), edge colour 0 (blue)
- EQUB 1 << 2 + 0 << 4   ; Shape  7: fill colour 2 (white), edge colour 0 (blue)
+ EQUB 0 << 2 + 0 << 4   ; Shape  5: fill colour 0 (blue),  edge colour 0 (blue)
+ EQUB 2 << 2 + 0 << 4   ; Shape  6: fill colour 2 (white), edge colour 0 (blue)
+ EQUB 1 << 2 + 0 << 4   ; Shape  7: fill colour 1 (black), edge colour 0 (blue)
  EQUB 0 << 2 + 0 << 4   ; Shape  8 = unused
- EQUB 0 << 2 + 0 << 4   ; Shape  9: fill colour 1 (black), edge colour 0 (blue)
- EQUB 1 << 2 + 0 << 4   ; Shape 10: fill colour 2 (white), edge colour 0 (blue)
- EQUB 2 << 2 + 0 << 4   ; Shape 11: fill colour 1 (black), edge colour 0 (blue)
+ EQUB 0 << 2 + 0 << 4   ; Shape  9: fill colour 0 (blue),  edge colour 0 (blue)
+ EQUB 1 << 2 + 0 << 4   ; Shape 10: fill colour 1 (black), edge colour 0 (blue)
+ EQUB 2 << 2 + 0 << 4   ; Shape 11: fill colour 2 (white), edge colour 0 (blue)
  EQUB 1 << 2 + 0 << 4   ; Shape 12: fill colour 1 (black), edge colour 0 (blue)
- EQUB 0 << 2 + 0 << 4   ; Shape 13: fill colour 2 (white), edge colour 0 (blue)
- EQUB 1 << 2 + 0 << 4   ; Shape 14: fill colour 2 (white), edge colour 0 (blue)
- EQUB 2 << 2 + 0 << 4   ; Shape 15: fill colour 1 (black), edge colour 0 (blue)
+ EQUB 0 << 2 + 0 << 4   ; Shape 13: fill colour 0 (blue),  edge colour 0 (blue)
+ EQUB 1 << 2 + 0 << 4   ; Shape 14: fill colour 1 (black), edge colour 0 (blue)
+ EQUB 2 << 2 + 0 << 4   ; Shape 15: fill colour 2 (white), edge colour 0 (blue)
 
 ; ******************************************************************************
 ;
@@ -28310,7 +28354,9 @@
                         ; of data, so this sets (Y X) to the address within
                         ; the soundData table of the data block specified in A
 
- JMP OSWORD             ; ???
+ JMP OSWORD             ; Apply the OSWORD command to the (Y X) block, which
+                        ; makes the relevant sound, returning from the
+                        ; subroutine using a tail call
 
 ; ******************************************************************************
 ;
@@ -29190,17 +29236,21 @@
 
 .game10
 
- LDA L0CD8              ; ???
- BPL C3680
+ LDA L0CD8              ; If bit 7 of L0CD8 is clear, jump to C3680 to skip the
+ BPL C3680              ; following ???
+
  JSR sub_C96C0
- JSR sub_CB006
- LDA activateSentinel
- BMI C367B
- JSR UpdateEnemyTimers
+ JSR ScrollCharacters
+
+ LDA activateSentinel   ; If bit 7 of activateSentinel is set then the Sentinel
+ BMI C367B              ; has not yet been activated at the start of the game,
+                        ; so jump to C367B to skip the following
+
+ JSR UpdateEnemyTimers  ; Update the timers that control the enemy tactics
 
 .C367B
 
- LDA #0
+ LDA #%00000000         ; Clear bit 7 of L0CD8 ???
  STA L0CD8
 
 .C3680
@@ -30035,7 +30085,7 @@
 
  CMP #%11000000         ; If both bits 6 and 7 are set in the tile data then the
  BCS vang5              ; tile we are analysing contains an object, in which
-                        ; case jump to tang8 to skip the following
+                        ; case jump to vang5 to skip the following
 
                         ; If we get here then there is no object on the tile
 
@@ -30328,7 +30378,7 @@
 ;
 ;       Name: L3A00
 ;       Type: Variable
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -30349,7 +30399,7 @@
 ;
 ;       Name: L3A20
 ;       Type: Variable
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -30370,7 +30420,7 @@
 ;
 ;       Name: L3A40
 ;       Type: Variable
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -30391,7 +30441,7 @@
 ;
 ;       Name: L3A60
 ;       Type: Variable
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -33705,7 +33755,7 @@
 
 .DitherScreenBuffer
 
- LDA L211B              ; ???
+ LDA objYawWidthStore   ; ???
  STA bufferWidthBytes
 
  SEC                    ; Set A = bufferWidthBytes - 1
@@ -33882,13 +33932,13 @@
  CLC
  ADC L0092
  STA toAddr
- STA L0099
+ STA toAddr2
  LDA L3A20,X
  ADC L0093
  STA toAddr+1
  CLC
  ADC L3A40,X
- STA L0099+1
+ STA toAddr2+1
  LDA ditherRandom
  LSR A
  LSR A
@@ -33907,7 +33957,7 @@
  AND clearPixelMask,X
  ORA ditherStore
  STA (toAddr),Y
- STA (L0099),Y
+ STA (toAddr2),Y
  TXA
  EOR #3
  TAX
@@ -35323,7 +35373,7 @@
 
  CMP #$0A
  BNE C8B6C
- JSR sub_C8C8F
+ JSR PrintLineFeed
  JMP C8C85
 
 .C8B6C
@@ -35420,12 +35470,12 @@
  CLC
  ADC L8CE5
  STA L8CE1
- STA L00F2
+ STA osword10Block
  LDA L8CE8
  ADC #0
  STA L8CE2
  ADC #$CC
- STA L00F2+1
+ STA osword10Block+1
  LDA L8CE2
  ASL L8CE1
  ROL A
@@ -35452,7 +35502,7 @@
  LSR A
  LSR A
  TAX
- JSR sub_C8CB6
+ JSR PrintCharacterHalf
  DEY
  BPL C8C46
  LDA L00F4
@@ -35472,7 +35522,7 @@
  LDA (L00F0),Y
  AND #$0F
  TAX
- JSR sub_C8CB6
+ JSR PrintCharacterHalf
  DEY
  BPL C8C68
  LDA L8CE5
@@ -35480,7 +35530,7 @@
  ADC #2
  CMP #$28
  BCC C8C82
- JSR sub_C8C8F
+ JSR PrintLineFeed
  LDA #0
 
 .C8C82
@@ -35496,14 +35546,14 @@
 
 ; ******************************************************************************
 ;
-;       Name: sub_C8C8F
+;       Name: PrintLineFeed
 ;       Type: Subroutine
 ;   Category: Text
 ;    Summary: ???
 ;
 ; ******************************************************************************
 
-.sub_C8C8F
+.PrintLineFeed
 
  LDA L8CE6
  CLC
@@ -35624,14 +35674,14 @@
 
 ; ******************************************************************************
 ;
-;       Name: sub_C8CB6
+;       Name: PrintCharacterHalf
 ;       Type: Subroutine
 ;   Category: Text
 ;    Summary: ???
 ;
 ; ******************************************************************************
 
-.sub_C8CB6
+.PrintCharacterHalf
 
  LDA L8C9F,X
  STA L8CEE
@@ -35836,14 +35886,14 @@
 
 ; ******************************************************************************
 ;
-;       Name: sub_C8CF9
+;       Name: CheckSpecificKey
 ;       Type: Subroutine
 ;   Category: Keyboard
 ;    Summary: ???
 ;
 ; ******************************************************************************
 
-.sub_C8CF9
+.CheckSpecificKey
 
  SEI
  LDA #$FF
@@ -35903,7 +35953,7 @@
 .loop_C8D32
 
  LDX L8CF0
- JSR sub_C8CF9
+ JSR CheckSpecificKey
  BMI loop_C8D32
 
 .C8D3A
@@ -35911,10 +35961,10 @@
  LDA #0
  STA L8CEF
  LDX #$39
- JSR sub_C8CF9
+ JSR CheckSpecificKey
  BMI C8D52
  LDX #$26
- JSR sub_C8CF9
+ JSR CheckSpecificKey
  BMI C8D52
  LDA #$40
  STA L8CEF
@@ -35930,7 +35980,7 @@
  BEQ C8D64
  CPX #$26
  BEQ C8D64
- JSR sub_C8CF9
+ JSR CheckSpecificKey
  BMI C8D6C
 
 .C8D64
@@ -35980,10 +36030,10 @@
 
 .HandleOSWORD10
 
- STY L00F2+1
- STX L00F2
+ STY osword10Block+1
+ STX osword10Block
  LDY #0
- LDA (L00F2),Y
+ LDA (osword10Block),Y
  STA L00F0
  LDA #0
  ASL L00F0
@@ -35995,9 +36045,9 @@
  CLC
  ADC #$80
  STA L00F0+1
- INC L00F2
+ INC osword10Block
  BNE C8DAA
- INC L00F2+1
+ INC osword10Block+1
 
 .C8DAA
 
@@ -36006,7 +36056,7 @@
 .loop_C8DAC
 
  LDA (L00F0),Y
- STA (L00F2),Y
+ STA (osword10Block),Y
  DEY
  BPL loop_C8DAC
  RTS
@@ -36022,10 +36072,10 @@
 
 .HandleOSWORD7
 
- STX L00F6
- STY L00F6+1
+ STX osword7Block
+ STY osword7Block+1
  LDY #0
- LDA (L00F6),Y
+ LDA (osword7Block),Y
  TAX
  STA L8E83
  LDA #$80
@@ -36034,24 +36084,24 @@
  LDA L8EBB,X
  TAX
  LDY #1
- LDA (L00F6),Y
+ LDA (osword7Block),Y
  AND #$FE
  STA SID+$04,X
  LDY #2
- LDA (L00F6),Y
+ LDA (osword7Block),Y
  STA SID+$05,X
  LDY #3
- LDA (L00F6),Y
+ LDA (osword7Block),Y
  STA SID+$06,X
  LDA #0
  STA SID+$02,X
  LDY #5
- LDA (L00F6),Y
+ LDA (osword7Block),Y
  STA L8E82
  AND #$0F
  STA SID+$03,X
  LDY #4
- LDA (L00F6),Y
+ LDA (osword7Block),Y
  TAY
  LDA voiceFrequency,Y
  STA L8E80
@@ -36081,24 +36131,24 @@
  LDA L8E80
  STA SID+$00,X          ; Set SID register $00 (low byte of the frequency)
  LDY #1
- LDA (L00F6),Y
+ LDA (osword7Block),Y
  STA SID+$04,X
  LDX L8E83
  LDY #1
- LDA (L00F6),Y
+ LDA (osword7Block),Y
  AND #$FE
  STA L8EA2,X
  LDY #4
- LDA (L00F6),Y
+ LDA (osword7Block),Y
  STA L8E8A,X
  LDY #3
- LDA (L00F6),Y
+ LDA (osword7Block),Y
  AND #$0F
  TAY
  LDA L8EC1,Y
  STA L8E8E,X
  LDY #7
- LDA (L00F6),Y
+ LDA (osword7Block),Y
  TAY
  BMI C8E78
  LDA #0
@@ -36124,7 +36174,7 @@
 .C8E78
 
  LDY #6
- LDA (L00F6),Y
+ LDA (osword7Block),Y
  STA L8E86,X
  RTS
 
@@ -36509,7 +36559,7 @@
 ;
 ;       Name: HandleOSBYTE
 ;       Type: Subroutine
-;   Category: ???
+;   Category: Sound
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -36553,7 +36603,7 @@
 
 .HandleOSBYTE129
 
- JMP sub_C8CF9
+ JMP CheckSpecificKey
 
 ; ******************************************************************************
 ;
@@ -37623,7 +37673,7 @@
 ;       Name: DrawBlackDots
 ;       Type: Subroutine
 ;   Category: Graphics
-;    Summary: Draw 27 randomly positioned dots on the screen in colour 1 (black) ???
+;    Summary: Draw 27 randomly positioned dots on the screen in colour 1 (black)
 ;
 ; ------------------------------------------------------------------------------
 ;
@@ -38127,7 +38177,7 @@
 ;
 ;       Name: L9593
 ;       Type: Variable
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -38140,7 +38190,7 @@
 ;
 ;       Name: L9594
 ;       Type: Variable
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -38153,7 +38203,7 @@
 ;
 ;       Name: sub_C9596
 ;       Type: Subroutine
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -38350,7 +38400,8 @@
                         ; calculations
 
  LDA screenMode         ; If screenMode = 0 then the screen is in multicolour
- BEQ irqh4              ; bitmap mode, so jump to irqh4
+ BEQ irqh4              ; bitmap mode and this is not the main game screen, so
+                        ; jump to irqh4
 
                         ; If we get here then then the screen is in multicolour
                         ; text mode, so this is the game screen
@@ -38436,8 +38487,9 @@
 .irqh4
 
                         ; If we get here then then the screen is either in
-                        ; multicolour bitmap mode or it's in multicolour text
-                        ; mode and the strip number in X = L9593 above ???
+                        ; multicolour bitmap mode (so it's a title screen) or
+                        ; it's in multicolour text mode (for the main game) and
+                        ; the strip number in X = L9593 above ???
 
  LDA soundIRQ           ; If bit 7 of soundIRQ is set then jump to irqh13 via
  BMI irqh3              ; irqh3 to return from the interrupt handler
@@ -38482,7 +38534,7 @@
                         ; now do one scrolling step (ScrollPlayerView decrements
                         ; the counter in scrollCounter)
 
- LDA #$80               ; ???
+ LDA #%10000000         ; Set bit 7 of L0CD8 ???
  STA L0CD8
 
 .irqh6
@@ -38586,7 +38638,7 @@
 ;
 ;       Name: L96BA
 ;       Type: Variable
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -38599,7 +38651,7 @@
 ;
 ;       Name: L96BE
 ;       Type: Variable
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -38612,7 +38664,7 @@
 ;
 ;       Name: sub_C96C0
 ;       Type: Subroutine
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -38888,7 +38940,7 @@
  SEC
  SBC L0096
  TAX
- JSR sub_C9870
+ JSR ShowBufferBlocks
  LDX L0096
  BEQ return_40
  LDA toAddr
@@ -38898,7 +38950,7 @@
  LDA toAddr+1
  SBC #1
  STA toAddr+1
- JSR sub_C9870
+ JSR ShowBufferBlocks
 
 .return_40
 
@@ -38909,28 +38961,28 @@
  STA L982B
  CLC
  ADC toAddr+1
- STA L0099+1
+ STA toAddr2+1
  LDA toAddr
- STA L0099
+ STA toAddr2
  LDA #$28
  SEC
  SBC L0096
  TAX
- JSR sub_C982C
+ JSR ShowBufferBlocksx2
  LDX L0096
  BEQ return_41
  LDA toAddr
  SEC
  SBC #$40
  STA toAddr
- STA L0099
+ STA toAddr2
  LDA toAddr+1
  SBC #1
  STA toAddr+1
  CLC
  ADC L982B
- STA L0099+1
- JSR sub_C982C
+ STA toAddr2+1
+ JSR ShowBufferBlocksx2
 
 .return_41
 
@@ -38951,68 +39003,68 @@
 
 ; ******************************************************************************
 ;
-;       Name: sub_C982C
+;       Name: ShowBufferBlocksx2
 ;       Type: Subroutine
 ;   Category: Screen buffer
 ;    Summary: ???
 ;
 ; ******************************************************************************
 
-.sub_C982C
+.ShowBufferBlocksx2
 
  LDA (fromAddr),Y
  STA (toAddr),Y
- STA (L0099),Y
+ STA (toAddr2),Y
  INY
  LDA (fromAddr),Y
  STA (toAddr),Y
- STA (L0099),Y
+ STA (toAddr2),Y
  INY
  LDA (fromAddr),Y
  STA (toAddr),Y
- STA (L0099),Y
+ STA (toAddr2),Y
  INY
  LDA (fromAddr),Y
  STA (toAddr),Y
- STA (L0099),Y
+ STA (toAddr2),Y
  INY
  LDA (fromAddr),Y
  STA (toAddr),Y
- STA (L0099),Y
+ STA (toAddr2),Y
  INY
  LDA (fromAddr),Y
  STA (toAddr),Y
- STA (L0099),Y
+ STA (toAddr2),Y
  INY
  LDA (fromAddr),Y
  STA (toAddr),Y
- STA (L0099),Y
+ STA (toAddr2),Y
  INY
  LDA (fromAddr),Y
  STA (toAddr),Y
- STA (L0099),Y
+ STA (toAddr2),Y
  INY
  BNE C986C
  INC fromAddr+1
  INC toAddr+1
- INC L0099+1
+ INC toAddr2+1
 
 .C986C
 
  DEX
- BNE sub_C982C
+ BNE ShowBufferBlocksx2
  RTS
 
 ; ******************************************************************************
 ;
-;       Name: sub_C9870
+;       Name: ShowBufferBlocks
 ;       Type: Subroutine
 ;   Category: Screen buffer
 ;    Summary: ???
 ;
 ; ******************************************************************************
 
-.sub_C9870
+.ShowBufferBlocks
 
  LDA (fromAddr),Y
  STA (toAddr),Y
@@ -39045,7 +39097,7 @@
 .C989E
 
  DEX
- BNE sub_C9870
+ BNE ShowBufferBlocks
  RTS
 
 ; ******************************************************************************
@@ -39108,7 +39160,7 @@
 ;
 ;       Name: sub_C98CC
 ;       Type: Subroutine
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -39723,7 +39775,9 @@
  CLC
  ADC #1
 
- STA xSightsSprite      ; ???
+ STA xSightsSprite      ; Store the updated on-screen x-coordinate of the sights
+                        ; in xSightsSprite so we can use it to position the
+                        ; sprite in DrawSights
 
  CMP #144               ; If xSights < 144 then skip the following, as the
  BCC sisd1              ; sights have not moved off the right edge of the screen
@@ -39764,7 +39818,9 @@
  SEC
  SBC #1
 
- STA xSightsSprite      ; ???
+ STA xSightsSprite      ; Store the updated on-screen x-coordinate of the sights
+                        ; in xSightsSprite so we can use it to position the
+                        ; sprite in DrawSights
 
  CMP #16                ; If xSights >= 16 then skip the following, as the
  BCS sisd3              ; sights have not moved off the left edge of the screen
@@ -39829,7 +39885,9 @@
  CLC
  ADC #1
 
- STA ySightsSprite      ; ???
+ STA ySightsSprite      ; Store the updated on-screen y-coordinate of the sights
+                        ; in ySightsSprite so we can use it to position the
+                        ; sprite in DrawSights
 
  CMP #160               ; If ySights < 160 then skip the following, as the
  BCC siud1              ; sights have not moved off the top edge of the screen
@@ -39864,7 +39922,9 @@
  SEC
  SBC #1
 
- STA ySightsSprite      ; ???
+ STA ySightsSprite      ; Store the updated on-screen y-coordinate of the sights
+                        ; in ySightsSprite so we can use it to position the
+                        ; sprite in DrawSights
 
  CMP #32                ; If ySights >= 32 then skip the following, as the
  BCS siud3              ; sights have not moved off the bottom edge of the
@@ -39893,8 +39953,9 @@
 
 .siud4
 
- LDA ySights            ; ???
- STA ySightsSprite
+ LDA ySights            ; Restore the on-screen y-coordinate of the sights in
+ STA ySightsSprite      ; ySightsSprite to the unchanged value in ySights so we
+                        ; don't change the position of the sprite in DrawSights
 
  RTS                    ; Return from the subroutine
 
@@ -40041,11 +40102,12 @@
 ;
 ;                         * Bit 7 clear = multicolour bitmap mode with the
 ;                                         bitmap at $E000 to $FFFF and colour
-;                                         data at $CC00 to $CFFF
+;                                         data at $CC00 to $CFFF (title screen)
 ;
 ;                         * Bit 7 set = multicolour text mode with character
 ;                                       memory at $4000 to $47FF and screen
-;                                       memory at $7C00 to $7FFF
+;                                       memory at $7C00 to $7FFF (main game
+;                                       screen)
 ;
 ; ******************************************************************************
 
@@ -45356,7 +45418,7 @@
 ;
 ;       Name: LB000
 ;       Type: Variable
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -45369,7 +45431,7 @@
 ;
 ;       Name: LB004
 ;       Type: Variable
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -45382,7 +45444,7 @@
 ;
 ;       Name: LB005
 ;       Type: Variable
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
@@ -45393,14 +45455,14 @@
 
 ; ******************************************************************************
 ;
-;       Name: sub_CB006
+;       Name: ScrollCharacters
 ;       Type: Subroutine
-;   Category: ???
+;   Category: Graphics
 ;    Summary: ???
 ;
 ; ******************************************************************************
 
-.sub_CB006
+.ScrollCharacters
 
  LDA xScreenOffset
  ASL A
