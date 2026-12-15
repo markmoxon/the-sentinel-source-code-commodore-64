@@ -4916,8 +4916,7 @@
 ;
 ; Arguments:
 ;
-;   X                   The negative inkey value of the key to scan for (in the
-;                       range $80 to $FF)
+;   X                   The number of the key to scan for
 ;
 ; ------------------------------------------------------------------------------
 ;
@@ -4940,7 +4939,7 @@
  TYA                    ; Store Y on the stack so we can preserve it
  PHA
 
- LDA #129               ; Call OSBYTE with A = 129, Y = $FF and the inkey value
+ LDA #129               ; Call OSBYTE with A = 129, Y = $FF and the key value
  LDY #$FF               ; in X, to scan the keyboard for key X
  JSR OSBYTE
 
@@ -6288,8 +6287,8 @@
 
 .ResetTilesObjects
 
- LDA #0                 ; ???
- JSR SetScreenMode
+ LDA #%00000000         ; Switch to the multicolour bitmap screen mode that we
+ JSR SetScreenMode      ; for the title screens
 
                         ; We now set the following variable block to %11111111
                         ; to indicate that all tiles are visible:
@@ -7026,8 +7025,8 @@
  JSR GetPlayerDrain     ; Calculate whether the player is being scanned by an
                         ; enemy and whether the enemy can see the player's tile
 
- JSR ProcessPauseKeys   ; Pause or unpause the game when COPY or DELETE are
-                        ; pressed
+ JSR ProcessPauseKeys   ; Pause or unpause the game when cursor left/right or
+                        ; cursor up/down are pressed
 
  JSR ProcessSound       ; Process any sounds or music that are being made in the
                         ; background
@@ -7286,17 +7285,20 @@
 
  SEI                    ; Disable interrupts so we can update the screen address
 
- LDA #LO(screenBufferRow0)  ; Set viewScreenAddr(1 0) = screenBufferRow0 ???
- STA viewScreenAddr
- LDA #HI(screenBufferRow0)
- STA viewScreenAddr+1
+ LDA #LO(screenBufferRow0)  ; Set viewScreenAddr(1 0) = screenBufferRow0
+ STA viewScreenAddr         ;
+ LDA #HI(screenBufferRow0)  ; So the address of the player's scrolling landscape
+ STA viewScreenAddr+1       ; view in viewScreenAddr(1 0) is set to the address
+                            ; of the first screen buffer
 
- LDA #0                 ; ???
- STA xScreenOffset
+ LDA #0                 ; Zero the screen offsets to reset the scrolling
+ STA xScreenOffset      ; position of the main game screen so the top-left
+ STA yScreenOffset      ; corner of screen memory matches the first character
+                        ; definition in character memory
 
- STA yScreenOffset
-
- JSR SetCharacters7C00  ; ???
+ JSR ResetGameScreen    ; Reset the characters in screen memory for the main
+                        ; game screen by filling screen memory at $7C00 with
+                        ; ascending character numbers
 
  CLI                    ; Re-enable interrupts
 
@@ -7436,28 +7438,40 @@
 ;       Name: gameKeys
 ;       Type: Variable
 ;   Category: Keyboard
-;    Summary: Key values for the game keys ???
+;    Summary: Key numbers for the game keys
 ;  Deep dive: The key logger
+;
+; ------------------------------------------------------------------------------
+;
+; This table contains key numbers in the following format:
+;
+;   * Bits 0-2 contain the column number of the key in the keyboard matrix
+;
+;   * Bits 3-5 contain the row number of the key on the keyboard matrix
+;
+;   * Bits 6-7 are clear
+;
+; The keyboard matrix layout can be seen at https://sta.c64.org/cbm64kbdlay.html
 ;
 ; ******************************************************************************
 
 .gameKeys
 
- EQUB $29               ; Key value for "S" (pan left)
- EQUB $12               ; Key value for "D" (pan right)
- EQUB $15               ; Key value for "L" (pan up)
- EQUB $3D               ; Key value for "," (pan down)
- EQUB $11               ; Key value for "A" (absorb)
- EQUB $37               ; Key value for "Q" (transfer)
- EQUB $0A               ; Key value for "R" (create robot)
- EQUB $32               ; Key value for "T" (create tree)
- EQUB $23               ; Key value for "B" (create boulder)
- EQUB $2B               ; Key value for "H" (hyperspace)
- EQUB $03               ; Key value for "7" (volume down)
- EQUB $1B               ; Key value for "8" (volume up)
- EQUB $10               ; Key value for COPY (pause)
- EQUB $38               ; Key value for DELETE (unpause)
- EQUB $33               ; Key value for "U" (U-turn)
+ EQUB 5 << 3 + 1        ; Column 1, row 5 for "S" (pan left)
+ EQUB 2 << 3 + 2        ; Column 2, row 2 for "D" (pan right)
+ EQUB 2 << 3 + 5        ; Column 5, row 2 for "L" (pan up)
+ EQUB 7 << 3 + 5        ; Column 5, row 7 for "," (pan down)
+ EQUB 2 << 3 + 1        ; Column 1, row 2 for "A" (absorb)
+ EQUB 6 << 3 + 7        ; Column 7, row 6 for "Q" (transfer)
+ EQUB 1 << 3 + 2        ; Column 2, row 1 for "R" (create robot)
+ EQUB 6 << 3 + 2        ; Column 2, row 6 for "T" (create tree)
+ EQUB 4 << 3 + 3        ; Column 3, row 4 for "B" (create boulder)
+ EQUB 5 << 3 + 3        ; Column 3, row 5 for "H" (hyperspace)
+ EQUB 0 << 3 + 3        ; Column 3, row 0 for "7" (volume down)
+ EQUB 3 << 3 + 3        ; Column 3, row 3 for "8" (volume up)
+ EQUB 2 << 3 + 0        ; Column 0, row 2 for cursor left/right (pause)
+ EQUB 7 << 3 + 0        ; Column 0, row 7 for cursor up/down (unpause)
+ EQUB 6 << 3 + 3        ; Column 3, row 6 for "U" (U-turn)
 
 ; ******************************************************************************
 ;
@@ -7506,8 +7520,8 @@
 
  EQUB 3 +  0 << 2       ; Put  0 in logger entry 3 for "7" (volume down)
  EQUB 3 +  1 << 2       ; Put  1 in logger entry 3 for "8" (volume up)
- EQUB 3 +  2 << 2       ; Put  2 in logger entry 3 for COPY (pause)
- EQUB 3 +  3 << 2       ; Put  3 in logger entry 3 for DELETE (unpause)
+ EQUB 3 +  2 << 2       ; Put  2 in logger entry 3 for cursor left/right (pause)
+ EQUB 3 +  3 << 2       ; Put  3 in logger entry 3 for cursor up/down (unpause)
 
  EQUB 1 + 35 << 2       ; Put 35 in logger entry 1 for "U" (U-turn)
 
@@ -28398,18 +28412,19 @@
 
  LDA volumeLevel        ; Set A to the current volume level
 
- LDX keyLogger+3        ; Set X to the key logger entry for "7", "8", COPY and
-                        ; DELETE (volume down, volume up, pause, unpause)
+ LDX keyLogger+3        ; Set X to the key logger entry for "7", "8", cursor
+                        ; left/right and cursor up/down (volume down, volume up,
+                        ; pause, unpause)
 
  BEQ volk1              ; If X = 0 then "7" (volume down) has been pressed, so
                         ; jump to volk1 to process it
 
                         ; If we get here then X must be 1, 2 or 3 (for "8",
-                        ; COPY and DELETE)
+                        ; cursor left/right and cursor up/down)
 
  DEX                    ; If X - 1 <> 0 then the original key logger entry must
- BNE volk6              ; be 2 or 3 (COPY or DELETE), so jump to volk6 to
-                        ; return from the subroutine
+ BNE volk6              ; be 2 or 3 (cursor left/right or cursor up/down), so
+                        ; jump to volk6 to return from the subroutine
 
                         ; If we get here then the key logger entry must be 1,
                         ; so "8" (volume up) has been pressed
@@ -28452,10 +28467,24 @@
  STA volumeLevel        ; Update the volume level in volumeLevel to the new
                         ; value
 
- LSR A                  ; ???
- LSR A
- LSR A
- STA SID+$18
+ LSR A                  ; Set A = A / 8
+ LSR A                  ;
+ LSR A                  ; So A is now the volume setting, reduced from the range
+                        ; 0 to 120 into the range 0 to 15
+
+ STA SID+$18            ; Set SID register $18 to control the sound as follows:
+                        ;
+                        ;   * Bits 0-3: set the volume to A
+                        ;
+                        ;   * Bit 4 clear: disable the low-pass filter
+                        ;
+                        ;   * Bit 5 clear: disable the bandpass filter
+                        ;
+                        ;   * Bit 6 clear: disable the high-pass filter
+                        ;
+                        ;   * Bit 7 clear: enable voice 3
+                        ;
+                        ; So this sets the volume to the value of A
 
  LDA #12                ; Set soundCounter = 12 to count down while the ping
  STA soundCounter       ; sound is made
@@ -28488,24 +28517,26 @@
 ;       Name: ProcessPauseKeys
 ;       Type: Subroutine
 ;   Category: Keyboard
-;    Summary: Pause or unpause the game when COPY or DELETE are pressed
+;    Summary: Pause or unpause the game when cursor left/right or cursor up/down
+;             are pressed
 ;  Deep dive: The scanner
 ;
 ; ******************************************************************************
 
 .ProcessPauseKeys
 
- LDA keyLogger+3        ; Set A to the key logger entry for "7", "8", COPY and
-                        ; DELETE (volume down, volume up, pause, unpause)
+ LDA keyLogger+3        ; Set A to the key logger entry for "7", "8", cursor
+                        ; left/right and cursor up/down (volume down, volume up,
+                        ; pause, unpause)
 
  BMI paws2              ; If there is no key press in the key logger entry, jump
                         ; to paws2 to return from the subroutine
 
- CMP #2                 ; If A <> 2 then COPY is not being pressed, so jump to
- BNE paws2              ; paws2 to check for DELETE
+ CMP #2                 ; If A <> 2 then cursor left/right is not being pressed,
+ BNE paws2              ; so jump to paws2 to check for cursor up/down
 
-                        ; If we get here then COPY is being pressed, so we need
-                        ; to pause the game
+                        ; If we get here then cursor left/right is being
+                        ; pressed, so we need to pause the game
 
  ROR gamePaused         ; Set bit 7 of gamePaused to indicate that the game is
                         ; paused (this works because the CMP above returned an
@@ -28522,12 +28553,13 @@
 
 .paws1
 
- LDA keyLogger+3        ; Set A to the key logger entry for "7", "8", COPY and
-                        ; DELETE (volume down, volume up, pause, unpause)
+ LDA keyLogger+3        ; Set A to the key logger entry for "7", "8", cursor
+                        ; left/right and cursor up/down (volume down, volume up,
+                        ; pause, unpause)
 
- CMP #3                 ; If A <> 3 then DELETE is not being pressed, so jump
- BNE paws1              ; paws1 to check for key presses (or wait until no key
-                        ; is being pressed)
+ CMP #3                 ; If A <> 3 then cursor up/down is not being pressed, so
+ BNE paws1              ; jump to paws1 to check for key presses (or wait until
+                        ; no key is being pressed)
 
  LDA #0                 ; Update the scanner so it's filled with black, so the
  JSR UpdateScannerNow   ; game can resume with a blank scanner (calling
@@ -28853,8 +28885,8 @@
                         ; press before starting the game, following the "PRESS
                         ; ANY KEY" message on the landscape preview screen)
 
- LDA #$80               ; ???
- JSR SetScreenMode
+ LDA #%10000000         ; Switch to the multicolour text screen mode that we use
+ JSR SetScreenMode      ; for gameplay
 
  LSR gameInProgress     ; Clear bit 7 of gameInProgress to indicate that a game
                         ; now in progress and we are no longer in the title and
@@ -29264,7 +29296,7 @@
 
  JSR sub_C96C0          ; ???
 
- JSR ScrollCharacters
+ JSR ScrollCharacters   ; ???
 
  LDA activateSentinel   ; If bit 7 of activateSentinel is set then the Sentinel
  BMI C367B              ; has not yet been activated at the start of the game,
@@ -35250,7 +35282,7 @@
 
 .HandleOSWRCH
 
- STA L8CEB
+ STA L8CEB              ; ???
  STX L8CEC
  STY L8CED
  LDA L8A69
@@ -35589,7 +35621,7 @@
 
 .PrintLineFeed
 
- LDA L8CE6
+ LDA L8CE6              ; ???
  CLC
  ADC #1
  CMP #$19
@@ -35717,7 +35749,7 @@
 
 .PrintCharacterHalf
 
- LDA L8C9F,X
+ LDA L8C9F,X            ; ???
  STA L8CEE
  EOR #$FF
  STA L8CE8
@@ -35920,55 +35952,147 @@
 
 ; ******************************************************************************
 ;
-;       Name: CheckSpecificKey
+;       Name: ScanForSpecificKey
 ;       Type: Subroutine
 ;   Category: Keyboard
-;    Summary: ???
+;    Summary: Scan the keyboard for a specific key press
+;
+; ------------------------------------------------------------------------------
+;
+; The Commodore 64 keyboard matrix is exposed to our code via port A on the CIA1
+; interface chip, through the memory-mapped locations CIA1 registers $00 and
+; $01. To read a key, you first set the column to scan by writing to CIA1
+; register $00, and the details of any key that is bring pressed in that column
+; are returned in CIA1 register $01.
+;
+; The keyboard matrix layout can be seen at https://sta.c64.org/cbm64kbdlay.html
+;
+; ------------------------------------------------------------------------------
+;
+; Arguments:
+;
+;   X                   The number of the key to scan for, taken from the
+;                       gameKeys table, which contains key numbers in this
+;                       format:
+;
+;                         * Bits 0-2 = column number on the keyboard matrix
+;
+;                         * Bits 3-5 = row number on the keyboard matrix
+;                       
+; ------------------------------------------------------------------------------
+;
+; Returns:
+;
+;   X                   The result of the scan:
+;
+;                         * 0 if the key is not being pressed
+;
+;                         * $FF if the key is being pressed
 ;
 ; ******************************************************************************
 
-.CheckSpecificKey
+.ScanForSpecificKey
 
- SEI
- LDA #$FF
- STA CIA1+$02
- LDA #0
- STA CIA1+$03
- TXA
- AND #7
+ SEI                    ; Disable interrupts while we scan the keyboard
+
+ LDA #%11111111         ; Set all eight bits in the CIA1 port A data direction
+ STA CIA1+$02           ; register in CIA1 register $02 so that all eight bits
+                        ; in port A can be read and written
+
+ LDA #%00000000         ; Clear all eight bits in the CIA1 port B data direction
+ STA CIA1+$03           ; register in CIA1 register $03 so that all eight bits
+                        ; in port B are read-only
+
+                        ; We can check whether anything is being pressed in a
+                        ; particular column in the keyboard matrix by clearing
+                        ; the corresponding bit in CIA1 register $00
+
+ TXA                    ; Set Y to bits 0-2 of the key number in X, which
+ AND #%00000111         ; contain the column number of the key within the
+ TAY                    ; keyboard matrix
+
+ LDA keyboardMask,Y     ; Use the lookup table at keyboardMask to convert the
+                        ; column numbers into a byte with the corresponding bit
+                        ; set (so column 0 sets bit 0, column 1 sets bit 1 and
+                        ; so on)
+
+ EOR #%11111111         ; We scan a particular column in the keyboard matrix by
+                        ; clearing the corresponding bit in CIA1 register $00,
+                        ; so we invert the byte in A to set all bits apart from
+                        ; the column bit
+
+ STA CIA1+$00           ; Set CIA1 register $00 so we scan the specified column
+                        ; in the keyboard matrix
+
+                        ; We now fetch the results of the column scan in CIA1
+                        ; register $01, and check whether a key is being pressed
+                        ; in the relevant row for the key we are checking, in
+                        ; which case the corresponding bit in the result will be
+                        ; clear
+
+ TXA                    ; Set Y to bits 3-5 of the key number in X, which
+ LSR A                  ; contain the row number of the key within the keyboard
+ LSR A                  ; matrix (bits 6 and 7 of the key number are always
+ LSR A                  ; clear
  TAY
- LDA L8D24,Y
- EOR #$FF
- STA CIA1+$00
- TXA
- LSR A
- LSR A
- LSR A
- TAY
- LDX #0
- LDA CIA1+$01
- EOR #$FF
- AND L8D24,Y
- BEQ C8D22
- DEX
 
-.C8D22
+ LDX #0                 ; Set X = 0 to return from the subroutine if the key is
+                        ; not being pressed
 
- CLI
- RTS
+ LDA CIA1+$01           ; Read CIA register $01 to see whether any keys are
+                        ; being pressed in the column we specified in CIA1
+                        ; register $00
+
+ EOR #%11111111         ; CIA1 register $01 will return a clear bit if a key is
+                        ; being pressed, so this flips A around to contain a set
+                        ; bit for a key press
+
+ AND keyboardMask,Y     ; Use the lookup table at keyboardMask to fetch a byte
+                        ; with a set bit in the keyboard row given in Y, and
+                        ; AND it with the flipped result from CIA1 register $01
+                        ;
+                        ; If a key is being pressed in the correct row for the
+                        ; key we are checking, then A will have that bit set and
+                        ; so will the byte we fetched from keyboardMask, so the
+                        ; result will be non-zero
+                        ;
+                        ; If a key is not being pressed in the correct row for
+                        ; the key we are checking, then A will not have that bit
+                        ; set and the result of the AND will be zero
+
+ BEQ skey1              ; If the result is zero, then the key is not being
+                        ; pressed, so skip the following instruction to return
+                        ; X = 0 from the subroutine
+
+ DEX                    ; The key is being pressed, so decrement X to $FF to
+                        ; return X = $FF from the subroutine
+
+.skey1
+
+ CLI                    ; Enable interrupts again
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
-;       Name: L8D24
+;       Name: keyboardMask
 ;       Type: Variable
 ;   Category: Keyboard
-;    Summary: ???
+;    Summary: A lookup table to convert a keyboard matrix column or row number
+;             into a byte with the corresponding bit set
 ;
 ; ******************************************************************************
 
-.L8D24
+.keyboardMask
 
- EQUB $01, $02, $04, $08, $10, $20, $40, $80
+ EQUB %00000001
+ EQUB %00000010
+ EQUB %00000100
+ EQUB %00001000
+ EQUB %00010000
+ EQUB %00100000
+ EQUB %01000000
+ EQUB %10000000
 
 ; ******************************************************************************
 ;
@@ -35981,13 +36105,13 @@
 
 .HandleOSRDCH
 
- STX L8CEC
+ STX L8CEC              ; ???
  STY L8CED
 
 .loop_C8D32
 
  LDX L8CF0
- JSR CheckSpecificKey
+ JSR ScanForSpecificKey
  BMI loop_C8D32
 
 .C8D3A
@@ -35995,10 +36119,10 @@
  LDA #0
  STA L8CEF
  LDX #$39
- JSR CheckSpecificKey
+ JSR ScanForSpecificKey
  BMI C8D52
  LDX #$26
- JSR CheckSpecificKey
+ JSR ScanForSpecificKey
  BMI C8D52
  LDA #$40
  STA L8CEF
@@ -36014,7 +36138,7 @@
  BEQ C8D64
  CPX #$26
  BEQ C8D64
- JSR CheckSpecificKey
+ JSR ScanForSpecificKey
  BMI C8D6C
 
 .C8D64
@@ -36047,7 +36171,7 @@
 
 .HandleOSWORD
 
- CMP #$0A
+ CMP #10                ; ???
  BEQ HandleOSWORD10
  CMP #7
  BEQ HandleOSWORD7
@@ -36064,7 +36188,7 @@
 
 .HandleOSWORD10
 
- STY osword10Block+1
+ STY osword10Block+1    ; ???
  STX osword10Block
  LDY #0
  LDA (osword10Block),Y
@@ -36106,7 +36230,7 @@
 
 .HandleOSWORD7
 
- STX osword7Block
+ STX osword7Block       ; ???
  STY osword7Block+1
  LDY #0
  LDA (osword7Block),Y
@@ -36137,9 +36261,9 @@
  LDY #4
  LDA (osword7Block),Y
  TAY
- LDA voiceFrequency,Y
+ LDA voiceFrequencyLo,Y
  STA L8E80
- LDA L9133,Y
+ LDA voiceFrequencyHi,Y
  BIT L8E82
  BPL C8E1A
  PHA
@@ -36473,7 +36597,7 @@
 
 .HandleSID2
 
- LDX #2
+ LDX #2                 ; ???
 
 .C8ED3
 
@@ -36518,7 +36642,7 @@
 
 .HandleSID1
 
- LDX #2
+ LDX #2                 ; ???
  STA L8E85
 
 .C8F11
@@ -36568,9 +36692,9 @@
  ADC L8E8A,X
  STA L8E8A,X
  TAY
- LDA voiceFrequency,Y
+ LDA voiceFrequencyLo,Y
  PHA
- LDA L9133,Y
+ LDA voiceFrequencyHi,Y
  LDY L8EBB,X
  STA SID+$01,Y          ; Set SID register $01 (high byte of the frequency)
  PLA
@@ -36594,15 +36718,15 @@
 ;       Name: HandleOSBYTE
 ;       Type: Subroutine
 ;   Category: Sound
-;    Summary: ???
+;    Summary: Implement the BBC Micro's OSBYTE call
 ;
 ; ******************************************************************************
 
 .HandleOSBYTE
 
- CMP #$81
+ CMP #$81               ; ???
  BEQ HandleOSBYTE129
- CMP #$15
+ CMP #21
  BEQ HandleOSBYTE21
  RTS
 
@@ -36611,13 +36735,13 @@
 ;       Name: HandleOSBYTE21
 ;       Type: Subroutine
 ;   Category: Sound
-;    Summary: ???
+;    Summary: Implement OSBYTE 21, which makes a sound ????
 ;
 ; ******************************************************************************
 
 .HandleOSBYTE21
 
- LDY L8EBB,X
+ LDY L8EBB,X            ; ???
  LDA #$80
  STA L8E96,X
  STA L8E86,X
@@ -36631,13 +36755,16 @@
 ;       Name: HandleOSBYTE129
 ;       Type: Subroutine
 ;   Category: Keyboard
-;    Summary: ???
+;    Summary: Implement OSBYTE 129, which scans the keyboard for a specific key
+;             press
 ;
 ; ******************************************************************************
 
 .HandleOSBYTE129
 
- JMP CheckSpecificKey
+ JMP ScanForSpecificKey ; Jump to ScanForSpecificKey to scan the keyboard for a
+                        ; specific key press, returning from the subroutine
+                        ; using a tail call
 
 ; ******************************************************************************
 ;
@@ -36732,14 +36859,14 @@
 
 ; ******************************************************************************
 ;
-;       Name: voiceFrequency
+;       Name: voiceFrequencyLo
 ;       Type: Variable
 ;   Category: Sound
 ;    Summary: ???
 ;
 ; ******************************************************************************
 
-.voiceFrequency
+.voiceFrequencyLo
 
  EQUB $34, $53, $72, $91, $B1, $D1, $F2, $13
  EQUB $35, $57, $7A, $9E, $C1, $E6, $0B, $30
@@ -36776,14 +36903,14 @@
 
 ; ******************************************************************************
 ;
-;       Name: L9133
+;       Name: voiceFrequencyHi
 ;       Type: Variable
 ;   Category: Sound
 ;    Summary: ???
 ;
 ; ******************************************************************************
 
-.L9133
+.voiceFrequencyHi
 
  EQUB $08, $08, $08, $08, $08, $08, $08, $09
  EQUB $09, $09, $09, $09, $09, $09, $0A, $0A
@@ -37724,7 +37851,7 @@
 
 .C9464
 
- JSR GetRandomNumber
+ JSR GetRandomNumber    ; ???
  AND #$0F
  CLC
  ADC L94CF
@@ -38244,7 +38371,7 @@
 
 .sub_C9596
 
- LDX #0
+ LDX #0                 ; ???
  LDA yScreenOffset
  ASL A
  ASL A
@@ -38336,7 +38463,7 @@
                         ; throughout the drawing process (i.e. $7C00 to $7FFF
                         ; within VIC-II bank 1
 
- TXA
+ TXA                    ; ???
  CLC
  ADC #2
  CMP #5
@@ -38710,7 +38837,7 @@
 
 .sub_C96C0
 
- LDY lastPanKeyPressed
+ LDY lastPanKeyPressed  ; ???
  CPY #2
  BCS C970C
  LDA xScreenOffset
@@ -38891,7 +39018,7 @@
 
 .ShowBufferColumn
 
- LDA L0096
+ LDA L0096              ; ???
  ASL A
  ASL A
  ASL A
@@ -38956,7 +39083,7 @@
 
 .ShowBufferRow
 
- LDA L0096
+ LDA L0096              ; ???
  ASL A
  ASL A
  ASL A
@@ -39051,7 +39178,7 @@
 
 .ShowBufferBlocksx2
 
- LDA (fromAddr),Y
+ LDA (fromAddr),Y       ; ???
  STA (toAddr),Y
  STA (toAddr2),Y
  INY
@@ -39105,7 +39232,7 @@
 
 .ShowBufferBlocks
 
- LDA (fromAddr),Y
+ LDA (fromAddr),Y       ; ???
  STA (toAddr),Y
  INY
  LDA (fromAddr),Y
@@ -39206,7 +39333,7 @@
 
 .sub_C98CC
 
- LDA #0
+ LDA #0                 ; ???
  STA L0096
  STA L0097
  STA xScreenOffset
@@ -40009,7 +40136,7 @@
 
 .DrawSights
 
- LDA doNotDrawSights
+ LDA doNotDrawSights    ; ???
  BMI return_43
  LDA #$F9
  SEC
@@ -40068,7 +40195,7 @@
 
 .RemoveSights
 
- LDA VIC+$15
+ LDA VIC+$15            ; ???
  AND #$FE
  STA VIC+$15
  RTS
@@ -40262,20 +40389,22 @@
  LDA #5                 ; Set VIC register $26 to set sprite extra colour 2 to
  STA VIC+$26            ; the colour number in bits 0-3 (i.e. colour 5, green)
 
-                        ; Fall into SetCharacters7C00 to fill screen memory with
-                        ; ascending character numbers
+                        ; Fall into ResetGameScreen to reset the characters in
+                        ; screen memory for the main game screen by filling
+                        ; screen memory at $7C00 with ascending character
+                        ; numbers
 
 ; ******************************************************************************
 ;
-;       Name: SetCharacters7C00
+;       Name: ResetGameScreen
 ;       Type: Subroutine
 ;   Category: Graphics
-;    Summary: Fill the first 240 bytes of the pages at $7C00, $7D00, $7E00 and
-;             $7E00 with ascending character numbers
+;    Summary: Reset the characters in screen memory for the main game screen by
+;             filling screen memory at $7C00 with ascending character numbers
 ;
 ; ******************************************************************************
 
-.SetCharacters7C00
+.ResetGameScreen
 
  LDA #4                 ; Set T = 4, to use as a counter for filling four pages
  STA T                  ; of screen memory with character numbers
@@ -45503,7 +45632,7 @@
 
 .ScrollCharacters
 
- LDA xScreenOffset
+ LDA xScreenOffset      ; ???
  ASL A
  ASL A
  ADC xScreenOffset
