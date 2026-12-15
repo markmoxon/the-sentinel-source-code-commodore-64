@@ -4939,7 +4939,7 @@
  TYA                    ; Store Y on the stack so we can preserve it
  PHA
 
- LDA #129               ; Call OSBYTE with A = 129, Y = $FF and the key value
+ LDA #129               ; Call OSBYTE with A = 129, Y = $FF and the key number
  LDY #$FF               ; in X, to scan the keyboard for key X
  JSR OSBYTE
 
@@ -6906,8 +6906,9 @@
                         ; to be released (if applicable) before a second U-turn
                         ; can be performed
 
- LDA #2                 ; ???
- STA L130B
+ LDA #2                 ; Set skipKeyboardCheck = 2 so we skip checking the
+ STA skipKeyboardCheck  ; keyboard for game keys in the interrupt handler, but
+                        ; only for one interrupt ???
 
 .play1
 
@@ -7161,14 +7162,15 @@
 
 ; ******************************************************************************
 ;
-;       Name: L130B
+;       Name: skipKeyboardCheck
 ;       Type: Variable
 ;   Category: Gameplay
-;    Summary: ???
+;    Summary: Skip keyboard checks in the interrupt handler until we reach the
+;             frame number specified in this variable
 ;
 ; ******************************************************************************
 
-.L130B
+.skipKeyboardCheck
 
  EQUB 0
 
@@ -7186,11 +7188,18 @@
 
 .UpdateEnemyTimers
 
- LDA timerAdjust        ; Adjust the timer speed ???
+ LDA timerAdjust        ; Set timerAdjust = timerAdjust + 205
  CLC
  ADC #205
  STA timerAdjust
- BCC time3
+
+ BCC time3              ; If the addition did not overflow, jump to time3 to
+                        ; return from the subroutine without updating the enemy
+                        ; timers
+                        ;
+                        ; This means that we only update the timers on 205 out
+                        ; of every 256 calls to this routine, so that's on 80%
+                        ; of calls ???
 
  LDA updateTimer        ; If updateTimer is non-zero, jump to time4 to skip
  BNE time4              ; updating the enemy timers and run down the update
@@ -7264,7 +7273,8 @@
 ;       Name: timerAdjust
 ;       Type: Variable
 ;   Category: Gameplay
-;    Summary: ???
+;    Summary: A tally counter that is used to reduce the rate at which we update
+;             the enemy timers in the UpdateEnemyTimers routine
 ;
 ; ******************************************************************************
 
@@ -18497,13 +18507,13 @@
                         ; in the process (we may stop over some tiles more than
                         ; once, but that's OK)
 
- LDA zCoordHi           ; Set zCoordHi = zCoordHi + $40
+ LDA zCoordHi           ; Set S = zCoordHi + $40
  CLC                    ;
- ADC #$40               ; This sets zCoordHi to the high byte of the address for
- STA S                  ; the extracted altitude data for the tile row on which
-                        ; the player is standing (as zCoordHi is the integer
-                        ; part of the player's z-coordinate, which is the number
-                        ; of the row containing the player)
+ ADC #$40               ; This sets S to the high byte of the address for the
+ STA S                  ; extracted altitude data for the tile row on which the
+                        ; player is standing (as zCoordHi is the integer part of
+                        ; the player's z-coordinate, which is the number of the
+                        ; row containing the player)
 
                         ; We now have a short interlude to check the secret code
                         ; stash, as part of the game's anti-cracker code, and we
@@ -31059,7 +31069,8 @@
 .secretCodeStash
 
  SKIP 0                 ; This variable shares the same memory location as the
-                        ; Entry routine ???
+                        ; Entry routine, which is no longer needed once the game
+                        ; has started
 
 ; ******************************************************************************
 ;
@@ -36516,20 +36527,7 @@
 
 .L8EA6
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: L8EA7
-;       Type: Variable
-;   Category: Sound
-;    Summary: ???
-;
-; ******************************************************************************
-
-.L8EA7
-
- EQUB 0, 0, 0
+ EQUB 0, 0, 0, 0
 
 ; ******************************************************************************
 ;
@@ -36687,7 +36685,7 @@
  CLC
  ADC L8E96,X
  TAY
- LDA L8EA7,Y
+ LDA L8EA6+1,Y
  CLC
  ADC L8E8A,X
  STA L8E8A,X
@@ -38443,19 +38441,19 @@
                         ;     character memory is at offset $0000 to $07FF,
                         ;     which is $4000 to $47FF within VIC-II bank 1
                         ;
-                        ;   * When drawing strip 3 at the top of the screen,
+                        ;   * When drawing strip 3 further down the screen,
                         ;     character memory is at offset $0800 to $0FFF,
                         ;     which is $4800 to $4FFF within VIC-II bank 1
                         ;
-                        ;   * When drawing strip 2 at the top of the screen,
+                        ;   * When drawing strip 2 in the middle of the screen,
                         ;     character memory is at offset $1000 to $17FF,
                         ;     which is $5000 to $57FF within VIC-II bank 1
                         ;
-                        ;   * When drawing strip 1 at the top of the screen,
+                        ;   * When drawing strip 1 further down the screen,
                         ;     character memory is at offset $1800 to $1FFF,
                         ;     which is $5800 to $5FFF within VIC-II bank 1
                         ;
-                        ;   * When drawing strip 0 at the top of the screen,
+                        ;   * When drawing strip 0 at the bottom of the screen,
                         ;     character memory is at offset $2000 to $27FF,
                         ;     which is $6000 to $67FF within VIC-II bank 1
                         ;
@@ -38463,16 +38461,25 @@
                         ; throughout the drawing process (i.e. $7C00 to $7FFF
                         ; within VIC-II bank 1
 
- TXA                    ; ???
- CLC
- ADC #2
- CMP #5
+ TXA                    ; Set A = X + 2
+ CLC                    ;
+ ADC #2                 ; So A iterates through the range 6, 5, 4, 3, 2 as the
+                        ; strips are drawn from top to bottom
+
+ CMP #5                 ; If A < 5 then skip the following instruction
  BCC C95EB
- SBC #5
+
+ SBC #5                 ; Set A = A - 5
+                        ;
+                        ; So A iterates through the range 1, 0, 4, 3, 2 as the
+                        ; strips are drawn from top to bottom
+                        ;
+                        ; The subtraction works because we know the C flag is
+                        ; set
 
 .C95EB
 
- STA L9593
+ STA L9593              ; Store the value of A in L9593
 
  RTS                    ; Return from the subroutine
 
@@ -38604,19 +38611,19 @@
                         ;     character memory is at offset $0000 to $07FF,
                         ;     which is $4000 to $47FF within VIC-II bank 1
                         ;
-                        ;   * When drawing strip 3 at the top of the screen,
+                        ;   * When drawing strip 3 further down the screen,
                         ;     character memory is at offset $0800 to $0FFF,
                         ;     which is $4800 to $4FFF within VIC-II bank 1
                         ;
-                        ;   * When drawing strip 2 at the top of the screen,
+                        ;   * When drawing strip 2 in the middle of the screen,
                         ;     character memory is at offset $1000 to $17FF,
                         ;     which is $5000 to $57FF within VIC-II bank 1
                         ;
-                        ;   * When drawing strip 1 at the top of the screen,
+                        ;   * When drawing strip 1 further down the screen,
                         ;     character memory is at offset $1800 to $1FFF,
                         ;     which is $5800 to $5FFF within VIC-II bank 1
                         ;
-                        ;   * When drawing strip 0 at the top of the screen,
+                        ;   * When drawing strip 0 at the bottom of the screen,
                         ;     character memory is at offset $2000 to $27FF,
                         ;     which is $6000 to $67FF within VIC-II bank 1
                         ;
@@ -38668,9 +38675,11 @@
 
 .irqh5
 
- LDA #3                 ; ???
- JSR IRQHandlerSID1
- JSR IRQHandlerSID2
+ LDA #3                 ; Process any sound effects in the background by calling
+ JSR IRQHandlerSID1     ; the HandleSID1 and HandleSID2 via the vectors at
+ JSR IRQHandlerSID2     ; IRQHandlerSID1 and IRQHandlerSID2
+                        ;
+                        ; We call HandleSID1 with A = 3 because ???
 
  LDA gameInProgress     ; If bit 7 of gameInProgress is set then a game is not
  BMI irqh12             ; currently in progress and we are in the title and
@@ -38723,11 +38732,24 @@
                         ; such as a landscape pan, so jump to irqh12 to skip the
                         ; following keyboard scan
 
- LDA L130B              ; ???
- BEQ irqh8
+ LDA skipKeyboardCheck  ; If skipKeyboardCheck is zero then we do not need to
+ BEQ irqh8              ; skip the keyboard check, so jump to irqh8 to check for
+                        ; game key presses
 
- DEC L130B
- BNE irqh12
+ DEC skipKeyboardCheck  ; Otherwise decrement the skipKeyboardCheck counter
+
+ BNE irqh12             ; If skipKeyboardCheck is still non-zero then jump to
+                        ; irqh12 to return from the interrupt handler without
+                        ; checking the keyboard
+                        ;
+                        ; This configures the interrupt handler to skip a number
+                        ; of keyboard checks, specifically at the start of the
+                        ; ProcessGameplay routine where skipKeyboardCheck is set
+                        ; to 2
+                        ;
+                        ; Setting skipKeyboardCheck to 2 only skips keyboard
+                        ; checking in one call to the interrupt handler rather
+                        ; than two
 
 .irqh8
 
@@ -39336,31 +39358,47 @@
  LDA #0                 ; ???
  STA L0096
  STA L0097
- STA xScreenOffset
- STA yScreenOffset
- JSR sub_C9596
- LDA #6
- STA VIC+$27
- STA VIC+$25
- JSR InitialiseSights
- JSR DrawSights
+
+ STA xScreenOffset      ; Zero the screen offsets to reset the scrolling
+ STA yScreenOffset      ; position of the main game screen so the top-left
+                        ; corner of screen memory matches the first character
+                        ; definition in character memory
+
+ JSR sub_C9596          ; ???
+
+ LDA #6                 ; Set VIC register $27 to set the colour for sprite 0 to
+ STA VIC+$27            ; colour 6 (blue)
+
+ STA VIC+$25            ; Set VIC register $25 to set sprite extra colour 1 to
+                        ; colour 6 (blue)
+
+ JSR InitialiseSights   ; Initialise the variables used to manage the sights, so
+                        ; the sights appear in the middle of the screen
+
+ JSR DrawSights         ; Draw the sights on the screen
 
 .loop_C98E7
 
- LDA #$19
+ LDA #25                ; Set X = L0097 + 25
  CLC
  ADC L0097
  TAX
+
  LDA screenRowAddrLo,X
  STA fromAddr
  LDA screenRowAddrHi,X
  STA fromAddr+1
- JSR ShowBufferRow
+
+ JSR ShowBufferRow      ; Call ShowBufferRow to copy the contents of the screen
+                        ; buffer into screen memory
+
  INC L0097
+
  LDX L0097
- CPX #$19
+ CPX #25
  BNE loop_C98E7
- LDX #$4F
+
+ LDX #79
 
 .loop_C9904
 
@@ -39372,12 +39410,16 @@
  STA characterStrip0+240*8,X      ; Character 240 definition in strip 0 character set
  DEX
  BPL loop_C9904
- JSR RemoveSights
- LDA #1
- STA VIC+$27
- LDA #0
- STA VIC+$25
- RTS
+
+ JSR RemoveSights       ; Remove the sights from the screen
+
+ LDA #1                 ; Set VIC register $27 to set the colour for sprite 0 to
+ STA VIC+$27            ; colour 1 (white)
+
+ LDA #0                 ; Set VIC register $25 to set sprite extra colour 1 to
+ STA VIC+$25            ; colour 0 (black)
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
