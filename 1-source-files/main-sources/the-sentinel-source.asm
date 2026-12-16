@@ -60,6 +60,10 @@
                         ; to configure the Commodore 64 memory layout (see page
                         ; 260 of the Programmer's Reference Guide)
 
+ SPRITES = $7000        ; The address of the four sprite definitions (sprite 0
+                        ; contains the sights, sprites 1 to 3 are the scanner
+                        ; contents)
+
  VIC = $D000            ; Registers for the VIC-II video controller chip, which
                         ; are memory-mapped to the 46 bytes from $D000 to $D02E
                         ; (see page 454 of the Programmer's Reference Guide)
@@ -9239,17 +9243,25 @@
                         ; we can refer to it (and possibly change it) during the
                         ; routine
 
- LDA lastScannerState   ; ???
- BEQ scan1
- LDA #$0E
+ LDA lastScannerState   ; If the new state of the scanner is 0 then jump to
+ BEQ scan1              ; scan1 to set scannerBlock to zero, so we disable the
+                        ; three scanner sprites and blank the scanner
+
+ LDA #%00001110         ; If we get here then the new state of the scanner is
+                        ; not 0, so set bits 1 to 3 of A so we enable the three
+                        ; below
 
 .scan1
 
- STA scannerBlock
- LDA VIC+$15
- AND #$F1
- ORA scannerBlock
- STA VIC+$15
+ STA scannerBlock       ; Store the sprite configuration in scannerBlock so we
+                        ; can use it in the following block (we overwrite it
+                        ; afterwards)
+
+ LDA VIC+$15            ; Set bits 1 to 3 of VIC register $15 to the value in A,
+ AND #%11110001         ; so we disable sprites 1 to 3 if the new state of the
+ ORA scannerBlock       ; scanner is 0 (so the scanner is blank), or enable them
+ STA VIC+$15            ; otherwise (so the scanner is populated by the three
+                        ; sprites)
 
  LDA #8                 ; The inside portion of the scanner consists of eight
  STA scannerBlock       ; character blocks (the box edges on either side are
@@ -9259,20 +9271,70 @@
 
 .scan2
 
- LDX scannerBlock       ; ???
- LDA L16AD-1,X
- STA screenAddr
- LDA #$70
- STA screenAddr+1
- LDY #9
+                        ; The scanner is displayed with sprites 1 to 3 from left
+                        ; to right, in the following fixed positions (which were
+                        ; configured in the Entry routine):
+                        ;
+                        ;   * Sprite 1 at pixel coordinate (264, 51)
+                        ;
+                        ;   * Sprite 2 at pixel coordinate (288, 51)
+                        ;
+                        ;   * Sprite 3 at pixel coordinate (312, 51)
+                        ;
+                        ; Each sprite is three bytes wide, so the addresses of
+                        ; the top row of the scanner contents are as follows:
+                        ;
+                        ;   * Sprite 1's top row is at SPRITES + $40, $41, $42
+                        ;
+                        ;   * Sprite 2's top row is at SPRITES + $80, $81, $82
+                        ;
+                        ;   * Sprite 3's top row is at SPRITES + $C0, $C1
+                        ;
+                        ; The scanner is eight pixel bytes wide, so we only need
+                        ; two bytes at the top of sprite 3
+                        ;
+                        ; The scannerSprite table contains these offsets in
+                        ; reverse order (as we are decrementing the counter in
+                        ; scannerBlock to work along the scanner), and the
+                        ; counter is going from 8 to 1 rather than 7 to 0
+                        ;
+                        ; So we can work out the address of the top pixel byte
+                        ; in the relevant sprite for the scanner block we are
+                        ; updating, by fetching the offset from entry X - 1 in
+                        ; the scannerSprite table and adding the offset to
+                        ; SPRITES
+
+ LDX scannerBlock       ; Set screenAddr(1 0) = SPRITES + entry X-1 from the
+ LDA scannerSprite-1,X  ;                       scannerSprite table
+ STA screenAddr         ;
+ LDA #HI(SPRITES)       ; So screenAddr(1 0) is the address of the top pixel
+ STA screenAddr+1       ; byte in the sprite we want to update
+
+ LDY #9                 ; We now populate the top four pixel bytes in the sprite
+                        ; to fill this part of the scanner
+                        ;
+                        ; Each sprite is three pixels wide, so we set an offset
+                        ; into the sprite definition in Y for the byte we want
+                        ; to update, and decrement by three on each loop to work
+                        ; our way through the four pixel rows (as decrementing
+                        ; by three will move up one row in the definition)
+                        ;
+                        ; Y therefore iterates through 9, 6, 3 and 0 from the
+                        ; start of the sprite definition, which we can use as an
+                        ; offset from screenAddr(1 0) for the pixel byte we need
+                        ; to update
 
 .scan3
 
- DEC scan4+1
+ DEC scan4+1            ; Decrement the address in the LDA instruction at scan4
+                        ; so we work our way backwards through the set of random
+                        ; numbers atrandomStatic
 
 .scan4
 
- LDA randomStatic
+ LDA randomStatic       ; Set A to the next random number from the page of 256
+                        ; random numbers at randomStatic, which we randomised
+                        ; in the Entry routine
 
  AND #%00000011         ; Extract bits 0 and 1 from the random number, so we
                         ; get two different random bits on each iteration and
@@ -9301,8 +9363,8 @@
  STA (screenAddr),Y     ; Draw the Y-th pixel row for this character block in
                         ; the scanner
 
- DEY                    ; ???
- DEY
+ DEY                    ; Decrement the sprite byte counter in Y by three to
+ DEY                    ; move up a row in the sprite definition
  DEY
 
  BPL scan3              ; Loop back to scan3 to draw the next pixel row until we
@@ -9421,16 +9483,26 @@
 
 ; ******************************************************************************
 ;
-;       Name: L16AD
+;       Name: scannerSprite
 ;       Type: Variable
 ;   Category: Scanner/energy row
-;    Summary: ???
+;    Summary: The address of the bytes in the top row of each of the three
+;             scanner sprites
 ;
 ; ******************************************************************************
 
-.L16AD
+.scannerSprite
 
- EQUB $C1, $C0, $82, $81, $80, $42, $41, $40
+ EQUB $C1               ; Sprite address SPRITES + $C1 when scannerBlock = 1
+ EQUB $C0               ; Sprite address SPRITES + $C0 when scannerBlock = 2
+
+ EQUB $82               ; Sprite address SPRITES + $82 when scannerBlock = 3
+ EQUB $81               ; Sprite address SPRITES + $81 when scannerBlock = 4
+ EQUB $80               ; Sprite address SPRITES + $80 when scannerBlock = 5
+
+ EQUB $42               ; Sprite address SPRITES + $42 when scannerBlock = 6
+ EQUB $41               ; Sprite address SPRITES + $41 when scannerBlock = 7
+ EQUB $40               ; Sprite address SPRITES + $40 when scannerBlock = 8
 
 ; ******************************************************************************
 ;
@@ -31095,9 +31167,9 @@
 
  CLI                    ; Re-enable interrupts
 
-                        ; We now set up page $7000 for storing the game's four
-                        ; sprite definitions, so we start by zeroing the entire
-                        ; page
+                        ; We now set up the page at SPRITES for storing the
+                        ; game's four sprite definitions, so we start by zeroing
+                        ; the entire page
 
  LDX #0                 ; Set a counter in X to count 256 bytes
 
@@ -31105,12 +31177,11 @@
 
 .entr1
 
- STA $7000,X            ; Zero the X-th byte of the page at $7000
+ STA SPRITES,X          ; Zero the X-th byte of the page at SPRITES
 
  DEX                    ; Decrement the byte counter
 
- BNE entr1              ; Loop back until we have zeroed the whole page from
-                        ; $7000 to $7FFF
+ BNE entr1              ; Loop back until we have zeroed the whole page
 
                         ; We now set up the sprite pointers for when screen
                         ; memory is from $7C00 to $7FFF
@@ -31124,23 +31195,25 @@
                         ; sprite definitions, divided by 64
                         ;
                         ; In the ConfigureMachine routine we configured the
-                        ; VIC-II to use bank 1 from $4000 to $7FFF
+                        ; VIC-II to use bank 1 from $4000 to $7FFF, and the
+                        ; sprite definitions are at SPRITES, which is set to
+                        ; $7000
 
  LDA #$C0               ; Set the pointer for sprite 0 to the following:
  STA $7FF8              ;
-                        ;   $4000 + $C0 * 64 = $7000
+                        ;   $4000 + $C0 * 64 = $7000 = SPRITES + $00
 
  LDA #$C1               ; Set the pointer for sprite 1 to the following:
  STA $7FF9              ;
-                        ;   $4000 + $C1 * 64 = $7040
+                        ;   $4000 + $C1 * 64 = $7040 = SPRITES + $40
 
  LDA #$C2               ; Set the pointer for sprite 2 to the following:
  STA $7FFA              ;
-                        ;   $4000 + $C2 * 64 = $7080
+                        ;   $4000 + $C2 * 64 = $7080 = SPRITES + $80
 
  LDA #$C3               ; Set the pointer for sprite 3 to the following:
  STA $7FFB              ;
-                        ;   $4000 + $C3 * 64 = $70C0
+                        ;   $4000 + $C3 * 64 = $70C0 = SPRITES + $C0
 
                         ; We now create the sprite for the sights, which looks
                         ; like this, where a dot is transparent and the numbers
@@ -31178,32 +31251,32 @@
                         ;   1B-1D   00000000 00010000 00000000
                         ;   1E-20   00000000 00100000 00000000
                         ;
-                        ; The sprite definition for sprite 0 lives at $7000,
+                        ; The sprite definition for sprite 0 lives at SPRITES,
                         ; which has already been filled with zeroes, so now we
                         ; just poke in the non-zero values from above
 
  LDA #%00100000         ; Set three bytes of the top and bottom crosshairs
- STA $7001
- STA $7007
- STA $700D
- STA $7013
- STA $7019
- STA $701F
+ STA SPRITES+$01
+ STA SPRITES+$07
+ STA SPRITES+$0D
+ STA SPRITES+$13
+ STA SPRITES+$19
+ STA SPRITES+$1F
 
  LDA #%00010000         ; Set two bytes of the top and bottom crosshairs
- STA $7004
- STA $700A
- STA $7016
- STA $701C
+ STA SPRITES+$04
+ STA SPRITES+$0A
+ STA SPRITES+$16
+ STA SPRITES+$1C
 
  LDA #%10011001         ; Set the left arm of the crosshairs
- STA $700F
+ STA SPRITES+$0F
 
  LDA #%10011001         ; Set the centre of the crosshairs
- STA $7010
+ STA SPRITES+$10
 
  LDA #%10011000         ; Set the right arm of the crosshairs
- STA $7011
+ STA SPRITES+$11
 
  LDA #%00001110         ; Set bits 1 to 3 of VIC register $10 to set bit 9 of
  STA VIC+$10            ; the x-coordinate for sprites 1 to 3, so when we set
@@ -35337,13 +35410,13 @@
  BEQ wrch4
  LDA characterOSWRCH
  ASL A
- STA L8CE5
+ STA xTextCursor
  JMP wrch10
 
 .wrch4
 
  LDA characterOSWRCH
- STA L8CE6
+ STA yTextCursor
  JMP wrch9
 
 .wrch5
@@ -35424,34 +35497,34 @@
 
  CMP #9
  BNE wrch15
- LDA L8CE5
+ LDA xTextCursor
  CLC
  ADC #2
- CMP #$28
+ CMP #40
  BCC wrch14
  LDA #0
 
 .wrch14
 
- STA L8CE5
+ STA xTextCursor
  JMP wrch29
 
 .wrch15
 
  CMP #8
  BNE wrch18
- DEC L8CE5
- DEC L8CE5
+ DEC xTextCursor
+ DEC xTextCursor
  BPL wrch17
- DEC L8CE6
+ DEC yTextCursor
  BPL wrch16
- LDA #$18
- STA L8CE6
+ LDA #24
+ STA yTextCursor
 
 .wrch16
 
- LDA #$26
- STA L8CE5
+ LDA #38
+ STA xTextCursor
 
 .wrch17
 
@@ -35469,7 +35542,7 @@
  CMP #$0D
  BNE wrch20
  LDA #0
- STA L8CE5
+ STA xTextCursor
  JMP wrch29
 
 .wrch20
@@ -35540,11 +35613,11 @@
  CLC
  ADC #$80
  STA $00F1
- LDA L8CE6
+ LDA yTextCursor
  ASL A
  ASL A
  CLC
- ADC L8CE6
+ ADC yTextCursor
  STA L8CE7
  LDA #0
  ASL L8CE7
@@ -35556,7 +35629,7 @@
  STA L8CE8
  LDA L8CE7
  CLC
- ADC L8CE5
+ ADC xTextCursor
  STA L8CE1
  STA osword10Block
  LDA L8CE8
@@ -35613,7 +35686,7 @@
  JSR PrintCharacterHalf
  DEY
  BPL wrch27
- LDA L8CE5
+ LDA xTextCursor
  CLC
  ADC #2
  CMP #$28
@@ -35623,7 +35696,7 @@
 
 .wrch28
 
- STA L8CE5
+ STA xTextCursor
 
 .wrch29
 
@@ -35646,23 +35719,30 @@
 ;       Name: PrintLineFeed
 ;       Type: Subroutine
 ;   Category: Text
-;    Summary: ???
+;    Summary: Print a line feed
 ;
 ; ******************************************************************************
 
 .PrintLineFeed
 
- LDA L8CE6              ; ???
- CLC
+ LDA yTextCursor        ; Fetch the row number containing the text cursor into A
+
+ CLC                    ; Increment A to move down to the next row
  ADC #1
- CMP #$19
- BCC prlf1
- LDA #0
+
+ CMP #25                ; If the new row is in the range 0 to 24 then the cursor
+ BCC prlf1              ; is still on-screen, so jump to prlf1 to skip the
+                        ; following instruction
+
+ LDA #0                 ; We just moved off the bottom of the screen, so set A
+                        ; to 0 so the cursor moves to the top of the screen
 
 .prlf1
 
- STA L8CE6
- RTS
+ STA yTextCursor        ; Update the text cursor row in yTextCursor with the new
+                        ; value in A
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
@@ -35851,27 +35931,27 @@
 
 ; ******************************************************************************
 ;
-;       Name: L8CE5
+;       Name: xTextCursor
 ;       Type: Variable
 ;   Category: Text
-;    Summary: ???
+;    Summary: The number of the text column containing the text cursor (0 to 38)
 ;
 ; ******************************************************************************
 
-.L8CE5
+.xTextCursor
 
  EQUB 0
 
 ; ******************************************************************************
 ;
-;       Name: L8CE6
+;       Name: yTextCursor
 ;       Type: Variable
 ;   Category: Text
-;    Summary: ???
+;    Summary: The number of the text row containing the text cursor (0 to 24)
 ;
 ; ******************************************************************************
 
-.L8CE6
+.yTextCursor
 
  EQUB 0
 
