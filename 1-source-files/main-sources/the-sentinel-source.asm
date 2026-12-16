@@ -1619,9 +1619,10 @@
 
  ORG $00F0
 
-.L00F0
+.characterFont
 
- SKIP 2                 ; ???
+ SKIP 2                 ; The address of the character definition returned by
+                        ; the OSWORD 10 call in HandleOSWORD10
 
 .osword10Block
 
@@ -34988,6 +34989,8 @@
 ;   * The "|" character at ASCII 124 ($7C) is replaced by a chequered flag end
 ;     cap
 ;
+; The last two characters are from Revs and aren't used in this game.
+;
 ; ******************************************************************************
 
 .UpdateFont
@@ -35289,63 +35292,69 @@
 ;       Name: HandleOSWRCH
 ;       Type: Subroutine
 ;   Category: Text
-;    Summary: ???
+;    Summary: Implement the BBC Micro operating system's OSWRCH call to write a
+;             character
 ;
 ; ******************************************************************************
 
 .HandleOSWRCH
 
- STA L8CEB              ; ???
- STX L8CEC
- STY L8CED
- LDA L8A69
- BNE C8A7F
- LDA L8CEB
- JMP C8B13
+ STA characterOSWRCH    ; Set characterOSWRCH to the character we want to write
 
-.C8A7F
+ STX xStoreOS           ; Store X in xStoreOS so it can be preserved across
+                        ; calls to OSWRCH
+
+ STY yStoreOS           ; Store Y in yStoreOS so it can be preserved across
+                        ; calls to OSWRCH
+
+ LDA L8A69              ; ???
+ BNE wrch1
+ LDA characterOSWRCH
+ JMP wrch11
+
+.wrch1
 
  INC L8A6A
  CMP #$19
- BNE C8A99
+ BNE wrch3
  LDA L8A6A
  CMP #5
- BNE C8A96
- LDA L8CEB
+ BNE wrch2
+ LDA characterOSWRCH
  STA L8CB5
- JMP C8B0B
+ JMP wrch9
 
-.C8A96
+.wrch2
 
- JMP C8C85
+ JMP wrch29
 
-.C8A99
+.wrch3
 
  CMP #$1F
- BNE C8AB7
+ BNE wrch5
  LDA L8A6A
  CMP #2
- BEQ C8AAE
- LDA L8CEB
+ BEQ wrch4
+ LDA characterOSWRCH
  ASL A
  STA L8CE5
- JMP C8B10
+ JMP wrch10
 
-.C8AAE
+.wrch4
 
- LDA L8CEB
+ LDA characterOSWRCH
  STA L8CE6
- JMP C8B0B
+ JMP wrch9
 
-.C8AB7
+.wrch5
 
  CMP #$12
- BNE C8AF1
+ BNE wrch8
  LDA L8A6A
  CMP #1
- BEQ C8B10
- LDX L8CEB
- BPL C8ADE
+ BEQ wrch10
+ LDX characterOSWRCH
+ BPL wrch6
  TXA
  AND #$7F
  TAX
@@ -35353,122 +35362,122 @@
  STA L8CB4
  LDX L8CAF
  CPX #5
- BNE C8AEE
+ BNE wrch7
  STA L8CE4
- JMP C8B0B
+ JMP wrch9
 
-.C8ADE
+.wrch6
 
  LDA L8A65,X
  STA L8CB3
  LDX L8CAF
  CPX #5
- BNE C8AEE
+ BNE wrch7
  STA L8CE3
 
-.C8AEE
+.wrch7
 
- JMP C8B0B
+ JMP wrch9
 
-.C8AF1
+.wrch8
 
  CMP #$11
- BNE C8B0B
- LDA L8CEB
+ BNE wrch9
+ LDA characterOSWRCH
  AND #$7F
  TAX
  LDA L8A65,X
  STA L8CB2
  LDX L8CAF
  CPX #4
- BNE C8B0B
+ BNE wrch9
  STA L8CE4
 
-.C8B0B
+.wrch9
 
  LDA #0
  STA L8A69
 
-.C8B10
+.wrch10
 
- JMP C8C85
+ JMP wrch29
 
-.C8B13
+.wrch11
 
  CMP #$1F
- BEQ C8B23
+ BEQ wrch12
  CMP #$12
- BEQ C8B23
+ BEQ wrch12
  CMP #$19
- BEQ C8B23
+ BEQ wrch12
  CMP #$11
- BNE C8B2E
+ BNE wrch13
 
-.C8B23
+.wrch12
 
  STA L8A69
  LDA #0
  STA L8A6A
- JMP C8C85
+ JMP wrch29
 
-.C8B2E
+.wrch13
 
  CMP #9
- BNE C8B44
+ BNE wrch15
  LDA L8CE5
  CLC
  ADC #2
  CMP #$28
- BCC C8B3E
+ BCC wrch14
  LDA #0
 
-.C8B3E
+.wrch14
 
  STA L8CE5
- JMP C8C85
+ JMP wrch29
 
-.C8B44
+.wrch15
 
  CMP #8
- BNE C8B62
+ BNE wrch18
  DEC L8CE5
  DEC L8CE5
- BPL C8B5F
+ BPL wrch17
  DEC L8CE6
- BPL C8B5A
+ BPL wrch16
  LDA #$18
  STA L8CE6
 
-.C8B5A
+.wrch16
 
  LDA #$26
  STA L8CE5
 
-.C8B5F
+.wrch17
 
- JMP C8C85
+ JMP wrch29
 
-.C8B62
+.wrch18
 
  CMP #$0A
- BNE C8B6C
+ BNE wrch19
  JSR PrintLineFeed
- JMP C8C85
+ JMP wrch29
 
-.C8B6C
+.wrch19
 
  CMP #$0D
- BNE C8B78
+ BNE wrch20
  LDA #0
  STA L8CE5
- JMP C8C85
+ JMP wrch29
 
-.C8B78
+.wrch20
 
  CMP #$20
- BCS C8BB2
+ BCS wrch23
  CMP #4
- BNE C8B97
+ BNE wrch21
  STA L8CAF
  LDA #0
  STA L8CB0
@@ -35476,12 +35485,12 @@
  STA L8CE4
  LDA L8CB1
  STA L8CE3
- JMP C8C85
+ JMP wrch29
 
-.C8B97
+.wrch21
 
  CMP #5
- BNE C8BAF
+ BNE wrch22
  STA L8CAF
  LDA #$FF
  STA L8CB0
@@ -35490,14 +35499,14 @@
  LDA L8CB3
  STA L8CE3
 
-.C8BAF
+.wrch22
 
- JMP C8C85
+ JMP wrch29
 
-.C8BB2
+.wrch23
 
  CMP #$7F
- BNE C8BD5
+ BNE wrch24
  LDA #8
  JSR HandleOSWRCH
  LDA L8CB0
@@ -35510,23 +35519,23 @@
  STA L8CB0
  LDA #8
  JSR HandleOSWRCH
- JMP C8C85
+ JMP wrch29
 
-.C8BD5
+.wrch24
 
  CMP #$80
- BCC C8BDC
- JMP C8C85
+ BCC wrch25
+ JMP wrch29
 
-.C8BDC
+.wrch25
 
- STA L00F0
+ STA characterFont
  LDA #0
- ASL L00F0
+ ASL characterFont
  ROL A
- ASL L00F0
+ ASL characterFont
  ROL A
- ASL L00F0
+ ASL characterFont
  ROL A
  CLC
  ADC #$80
@@ -35569,13 +35578,13 @@
  STA L00F4
  LDY #7
  BIT L8CB5
- BPL C8C46
+ BPL wrch26
  INC L00F4
  DEY
 
-.C8C46
+.wrch26
 
- LDA (L00F0),Y
+ LDA (characterFont),Y
  LSR A
  LSR A
  LSR A
@@ -35583,7 +35592,7 @@
  TAX
  JSR PrintCharacterHalf
  DEY
- BPL C8C46
+ BPL wrch26
  LDA L00F4
  CLC
  ADC #8
@@ -35593,35 +35602,44 @@
  STA L00F4+1
  LDY #7
  BIT L8CB5
- BPL C8C68
+ BPL wrch27
  DEY
 
-.C8C68
+.wrch27
 
- LDA (L00F0),Y
+ LDA (characterFont),Y
  AND #$0F
  TAX
  JSR PrintCharacterHalf
  DEY
- BPL C8C68
+ BPL wrch27
  LDA L8CE5
  CLC
  ADC #2
  CMP #$28
- BCC C8C82
+ BCC wrch28
  JSR PrintLineFeed
  LDA #0
 
-.C8C82
+.wrch28
 
  STA L8CE5
 
-.C8C85
+.wrch29
 
- LDA L8CEB
- LDX L8CEC
- LDY L8CED
- RTS
+ LDA characterOSWRCH    ; Restore the value of A from characterOSWRCH that we
+                        ; stored at the start of the routine, so that it's
+                        ; preserved
+
+ LDX xStoreOS           ; Restore the value of X from xStoreOS that we
+                        ; stored at the start of the routine, so that it's
+                        ; preserved
+
+ LDY yStoreOS           ; Restore the value of Y from yStoreOS that we
+                        ; stored at the start of the routine, so that it's
+                        ; preserved
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
@@ -35638,10 +35656,10 @@
  CLC
  ADC #1
  CMP #$19
- BCC C8C9B
+ BCC prlf1
  LDA #0
 
-.C8C9B
+.prlf1
 
  STA L8CE6
  RTS
@@ -35887,40 +35905,42 @@
 
 ; ******************************************************************************
 ;
-;       Name: L8CEB
+;       Name: characterOSWRCH
 ;       Type: Variable
 ;   Category: Text
-;    Summary: ???
+;    Summary: The character we are writing in the HandleOSWRCH routine
 ;
 ; ******************************************************************************
 
-.L8CEB
+.characterOSWRCH
 
  EQUB 0
 
 ; ******************************************************************************
 ;
-;       Name: L8CEC
+;       Name: xStoreOS
 ;       Type: Variable
 ;   Category: Text
-;    Summary: ???
+;    Summary: Temporary storage for X so it can be preserved through calls to
+;             OSWRCH and OSRDCH
 ;
 ; ******************************************************************************
 
-.L8CEC
+.xStoreOS
 
  EQUB 0
 
 ; ******************************************************************************
 ;
-;       Name: L8CED
+;       Name: yStoreOS
 ;       Type: Variable
 ;   Category: Text
-;    Summary: ???
+;    Summary: Temporary storage for Y so it can be preserved through calls to
+;             OSWRCH and OSRDCH
 ;
 ; ******************************************************************************
 
-.L8CED
+.yStoreOS
 
  EQUB 0
 
@@ -36112,18 +36132,22 @@
 ;       Name: HandleOSRDCH
 ;       Type: Subroutine
 ;   Category: Keyboard
-;    Summary: ???
+;    Summary: Implement the BBC Micro operating system's OSRDCH call to read a
+;             character
 ;
 ; ******************************************************************************
 
 .HandleOSRDCH
 
- STX L8CEC              ; ???
- STY L8CED
+ STX xStoreOS           ; Store X in xStoreOS so it can be preserved across
+                        ; calls to OSRDCH
+
+ STY yStoreOS           ; Store Y in yStoreOS so it can be preserved across
+                        ; calls to OSRDCH
 
 .loop_C8D32
 
- LDX L8CF0
+ LDX L8CF0              ; ???
  JSR ScanForSpecificKey
  BMI loop_C8D32
 
@@ -36168,87 +36192,166 @@
  ORA L8CEF
  TAX
  LDA L8FB3,X
- LDX L8CEC
- LDY L8CED
- CLC
- RTS
+
+ LDX xStoreOS           ; Restore the value of X from xStoreOS that we
+                        ; stored at the start of the routine, so that it's
+                        ; preserved
+
+ LDY yStoreOS           ; Restore the value of Y from yStoreOS that we
+                        ; stored at the start of the routine, so that it's
+                        ; preserved
+
+ CLC                    ; Clear the C flag to indicate that a valud character
+                        ; has been read
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
 ;       Name: HandleOSWORD
 ;       Type: Subroutine
 ;   Category: Text
-;    Summary: ???
+;    Summary: Implement the BBC Micro operating system's OSWORD call to read a
+;             character definition or make a sound
+;
+; ------------------------------------------------------------------------------
+;
+; Arguments
+;
+;   A                   The OSWORD number (7 or 10)
+;
+;   (Y X)               The address of the OSWORD parameter block
 ;
 ; ******************************************************************************
 
 .HandleOSWORD
 
- CMP #10                ; ???
- BEQ HandleOSWORD10
- CMP #7
- BEQ HandleOSWORD7
- RTS
+ CMP #10                ; If A = 10 then jump to HandleOSWORD10 to implement an
+ BEQ HandleOSWORD10     ; OSWORD 10 command (read a character definition)
+
+ CMP #7                 ; If A = 7 then jump to HandleOSWORD7 to implement an
+ BEQ HandleOSWORD7      ; OSWORD 7 command (make a sound)
+
+                        ; Only OSBYTEs 7 and 10 are implemented; all others are
+                        ; ignored
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
 ;       Name: HandleOSWORD10
 ;       Type: Subroutine
 ;   Category: Text
-;    Summary: ???
+;    Summary: Implement OSWORD 10, which reads a character definition
+;
+; ------------------------------------------------------------------------------
+;
+; Arguments:
+;
+;   (Y X)               The address of the OSWORD parameter block, which
+;                       contains the number of the character to read in the
+;                       first byte (the definition is written into the block
+;                       from offset 1 to 8)
 ;
 ; ******************************************************************************
 
 .HandleOSWORD10
 
- STY osword10Block+1    ; ???
- STX osword10Block
- LDY #0
- LDA (osword10Block),Y
- STA L00F0
- LDA #0
- ASL L00F0
- ROL A
- ASL L00F0
- ROL A
- ASL L00F0
+ STY osword10Block+1    ; Set osword10Block(1 0) to the address of the parameter
+ STX osword10Block      ; block in (Y X)
+
+ LDY #0                 ; Set characterFont to the first byte in the parameter
+ LDA (osword10Block),Y  ; block, which contains the number of the character
+ STA characterFont      ; definition we are to read from the font
+
+                        ; We now calculate the offset into the bbcMicroFont font
+                        ; where the character definition lies
+                        ;
+                        ; Each character in the font takes up eight bytes, so
+                        ; we start by multiplying characterFont by 8 to get an
+                        ; offset we can use:
+                        ;
+                        ;   characterFont * 8
+                        ;
+                        ; The font at bbcMicroFont starts with the space
+                        ; character, which is ASCII 32, so this means we need to
+                        ; subtract 32 * 8 = 256 bytes to get the offset into the
+                        ; bbcMicroFont table:
+                        ;
+                        ;   characterFont * 8 - 256
+                        ;
+                        ; Finally we add the address of bbcMicroFont to the
+                        ; result to get the address of the character definition,
+                        ; like this:
+                        ;
+                        ;   bbcMicroFont(1 0) + characterFont * 8 - 256
+                        ;
+                        ; which simplifies to this, as (1 0) = 256:
+                        ;
+                        ;   characterFont * 8 + bbcMicroFont(1 0) - (1 0)
+                        ;
+                        ; so that's what wwe calculate now, putting the address
+                        ; in characterFont(1 0)
+
+ LDA #0                 ; Set characterFont(1 0) =   characterFont * 8
+ ASL characterFont      ;                          + bbcMicroFont(1 0) - (1 0)
+ ROL A                  
+ ASL characterFont      
+ ROL A                  
+ ASL characterFont
  ROL A
  CLC
- ADC #$80
- STA L00F0+1
- INC osword10Block
- BNE C8DAA
- INC osword10Block+1
+ ADC #HI(bbcMicroFont-1)
+ STA characterFont+1
 
-.C8DAA
+ INC osword10Block      ; We want to copy the character definition into the
+ BNE font1              ; parameter block from offset 1, so increment the
+ INC osword10Block+1    ; address in osword10Block(1 0) so it points to the
+                        ; location where we store the result
 
- LDY #7
+.font1
 
-.loop_C8DAC
+ LDY #7                 ; We now copy the eight bytes from the character
+                        ; definition into the parameter block, so set a byte
+                        ; counter in Y for eight bytes
 
- LDA (L00F0),Y
- STA (osword10Block),Y
- DEY
- BPL loop_C8DAC
- RTS
+.font2
+
+ LDA (characterFont),Y  ; Copy the Y-th byte from the character definition into
+ STA (osword10Block),Y  ; the Y-th byte from offset 1 in the parameter block
+
+ DEY                    ; Decrement the byte counter
+
+ BPL font2              ; Loop back until we have copied all eight bytes
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
 ;       Name: HandleOSWORD7
 ;       Type: Subroutine
 ;   Category: Sound
-;    Summary: ???
+;    Summary: Implement OSWORD 7, which makes a sound
+;
+; ------------------------------------------------------------------------------
+;
+; Arguments
+;
+;   (Y X)               The address of the OSWORD parameter block
 ;
 ; ******************************************************************************
 
 .HandleOSWORD7
 
- STX osword7Block       ; ???
- STY osword7Block+1
- LDY #0
- LDA (osword7Block),Y
+ STX osword7Block       ; Set osword7Block(1 0) to the address of the parameter
+ STY osword7Block+1     ; block in (Y X)
+
+ LDY #0                 ; Set X to the first byte in the parameter block, which
+ LDA (osword7Block),Y   ; contains the voice number ???
  TAX
- STA L8E83
+
+ STA L8E83              ; ???
+
  LDA #$80
  STA L8E96,X
  STA L8E86,X
@@ -36726,7 +36829,8 @@
 ;       Name: HandleOSBYTE
 ;       Type: Subroutine
 ;   Category: Sound
-;    Summary: Implement the BBC Micro's OSBYTE call
+;    Summary: Implement the operating system's OSBYTE call to flush a sound
+;             buffer or scan the keyboard for a specific key press
 ;
 ; ------------------------------------------------------------------------------
 ;
