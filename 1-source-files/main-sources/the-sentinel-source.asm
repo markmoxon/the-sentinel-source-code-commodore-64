@@ -311,7 +311,7 @@
                         ;   * 2 = column buffer (for left/right pan)
                         ;
                         ;   * 3 = overflow buffer (for drawing objects that are
-                        ;         too wide to fit into the left row buffer ???
+                        ;         too wide to fit into the column buffer) ???
 
 .bufferOriginHi
 
@@ -1518,11 +1518,7 @@
 
 .L0092
 
- SKIP 1                 ; ???
-
-.L0093
-
- SKIP 1                 ; ???
+ SKIP 2                 ; ???
 
 .xScreenOffset
 
@@ -1550,13 +1546,13 @@
 
 .xSightsSprite
 
- SKIP 1                 ; The on-screen x-coordinate of the sights to use when
-                        ; positioning the sights sprite
+ SKIP 1                 ; The x-coordinate of the sights to use when positioning
+                        ; the sights sprite (in the range 0 to 160)
 
 .ySightsSprite
 
- SKIP 1                 ; The on-screen x-coordinate of the sights to use when
-                        ; positioning the sights sprite
+ SKIP 1                 ; The y-coordinate of the sights to use when positioning
+                        ; the sights sprite (in the range 0 to 256)
 
 .L009D
 
@@ -3015,7 +3011,7 @@
                         ; of the top pixel in the sights)
                         ;
                         ; The centre of the crosshair sights is at coordinates
-                        ; (xSights, ySights - 5)
+                        ; ((xSights + 7) * 2, 256 - (ySights + 7))
 
 .ySights
 
@@ -3023,7 +3019,7 @@
                         ; of the top pixel in the sights)
                         ;
                         ; The centre of the crosshair sights is at coordinates
-                        ; (xSights, ySights - 5)
+                        ; ((xSights + 7) * 2, 256 - (ySights + 7))
 
 .sightsInitialMoves
 
@@ -15328,8 +15324,9 @@
                         ; will be a black screen with stars
 
  LDA #0                 ; Set overflowBuffer to zero so we start by drawing the
- STA overflowBuffer     ; object in the left row buffer rather than the overflow
-                        ; buffer
+ STA overflowBuffer     ; object in the column buffer and only switch to the
+                        ; overflow buffer if the object is too wide to fit into
+                        ; the column buffer
 
 .updo3
 
@@ -15386,9 +15383,9 @@
 
  STA screenBufferType   ; If we get here then overflowBuffer has been set to 3,
                         ; so set screenBufferType = 3 to denote that we are
-                        ; drawing the overflow of the object from the left row
+                        ; drawing the overflow of the object from the column
                         ; buffer (as the object is too wide to fit into the 256
-                        ; bytes of the left part of the row)
+                        ; byte width of the column buffer)
 
 .updo4
 
@@ -28739,23 +28736,19 @@
 ;       Name: FlushBuffer
 ;       Type: Subroutine
 ;   Category: Sound
-;    Summary: Flush the specified buffer
+;    Summary: Flush the specified sound buffer
 ;
 ; ------------------------------------------------------------------------------
 ;
 ; Arguments:
 ;
-;   X                   The number of the buffer to flush:
+;   X                   The number of the sound buffer to flush:
 ;
-;                         * 0 = keyboard buffer
+;                         * 0 = sound channel 0 buffer
 ;
-;                         * 4 = sound channel 0 buffer
+;                         * 1 = sound channel 1 buffer
 ;
-;                         * 5 = sound channel 1 buffer
-;
-;                         * 6 = sound channel 2 buffer
-;
-;                         * 7 = sound channel 3 buffer
+;                         * 2 = sound channel 2 buffer
 ;
 ; ******************************************************************************
 
@@ -32169,7 +32162,7 @@
 
 .openCurlyBracket
 
- EQUB %00001100         ; ASCII 123 ($7B), replaced by chessBoard
+ EQUB %00001100         ; ASCII 123 ($7B), replaced by chequeredFlag
  EQUB %00011000
  EQUB %00011000
  EQUB %01110000
@@ -33979,7 +33972,7 @@
  STA L0092
  LDA #0
  ROL A
- STA L0093
+ STA L0092+1
  LDA L009E
  CLC
  ADC L0097
@@ -33996,7 +33989,7 @@
  STA toAddr
  STA toAddr2
  LDA L3A20,X
- ADC L0093
+ ADC L0092+1
  STA toAddr+1
  CLC
  ADC L3A40,X
@@ -34990,9 +34983,10 @@
 ;
 ;   * The "_" character at ASCII 95 ($5F) is replaced by a hyphen
 ;
-;   * The "{" character at ASCII 123 ($7B) is replaced by a chess board pattern
+;   * The "{" character at ASCII 123 ($7B) is replaced by a chequered flag
 ;
-;   * The "|" character at ASCII 124 ($7C) is replaced by a chess board end cap
+;   * The "|" character at ASCII 124 ($7C) is replaced by a chequered flag end
+;     cap
 ;
 ; ******************************************************************************
 
@@ -35012,13 +35006,13 @@
  STA underline,X        ; definition to the X-th byte of the hyphen character
                         ; definition
 
- LDA chessBoard,X       ; Set the X-th byte of the open curly bracket character
- STA openCurlyBracket,X ; definition to the X-th byte of the chess board
+ LDA chequeredFlag,X    ; Set the X-th byte of the open curly bracket character
+ STA openCurlyBracket,X ; definition to the X-th byte of the chequered flag
                         ; character definition
 
- LDA chessBoardEndCap,X ; Set the X-th byte of the vertical bar character
- STA verticalBar,X      ; definition to the X-th byte of the chess board end cap
-                        ; character definition
+ LDA chequeredFlagEnd,X ; Set the X-th byte of the vertical bar character
+ STA verticalBar,X      ; definition to the X-th byte of the chequered flag end
+                        ; cap character definition
 
  DEX                    ; Decrement the byte counter
 
@@ -35071,15 +35065,19 @@
 
 ; ******************************************************************************
 ;
-;       Name: chessBoard
+;       Name: chequeredFlag
 ;       Type: Variable
 ;   Category: Text
 ;    Summary: A replacement character definition for the open curly bracket
 ;             character in the BBC Micro font at ASCII 123 ($7B)
 ;
+; ------------------------------------------------------------------------------
+;
+; This character definition is from Revs and isn't used in this game.
+;
 ; ******************************************************************************
 
-.chessBoard
+.chequeredFlag
 
  EQUB %11110000
  EQUB %11110000
@@ -35092,15 +35090,19 @@
 
 ; ******************************************************************************
 ;
-;       Name: chessBoardEndCap
+;       Name: chequeredFlagEnd
 ;       Type: Variable
 ;   Category: Text
 ;    Summary: A replacement character definition for the vertical bar character
 ;             in the BBC Micro font at ASCII 124 ($7C)
 ;
+; ------------------------------------------------------------------------------
+;
+; This character definition is from Revs and isn't used in this game.
+;
 ; ******************************************************************************
 
-.chessBoardEndCap
+.chequeredFlagEnd
 
  EQUB %11110000
  EQUB %11110000
@@ -36250,7 +36252,7 @@
  LDA #$80
  STA L8E96,X
  STA L8E86,X
- LDA L8EBB,X
+ LDA voiceOffset,X
  TAX
  LDY #1
  LDA (osword7Block),Y
@@ -36545,16 +36547,20 @@
 
 ; ******************************************************************************
 ;
-;       Name: L8EBB
+;       Name: voiceOffset
 ;       Type: Variable
 ;   Category: Sound
-;    Summary: ???
+;    Summary: The offset from SID+$00 of each voice's SID registers
 ;
 ; ******************************************************************************
 
-.L8EBB
+.voiceOffset
 
- EQUB $00, $07, $0E
+ EQUB 0                 ; Offset from SID+$00 of voice 1's SID registers
+
+ EQUB 7                 ; Offset from SID+$00 of voice 2's SID registers
+
+ EQUB 14                ; Offset from SID+$00 of voice 3's SID registers
 
 ; ******************************************************************************
 ;
@@ -36567,7 +36573,11 @@
 
 .L8EBE
 
- EQUB $00, $07, $0E
+ EQUB 0
+
+ EQUB 7
+
+ EQUB 14
 
 ; ******************************************************************************
 ;
@@ -36604,7 +36614,7 @@
  BMI C8F08
  DEC L8E86,X
  BNE C8F08
- LDY L8EBB,X
+ LDY voiceOffset,X
  LDA L8EA2,X
  STA SID+$04,Y
  LDA L8E8E,X
@@ -36618,7 +36628,7 @@
  BNE C8F08
  LDA #$80
  STA L8E96,X
- LDY L8EBB,X
+ LDY voiceOffset,X
  LDA #0
  STA SID+$06,Y
  STA SID+$04,Y
@@ -36693,7 +36703,7 @@
  LDA voiceFrequencyLo,Y
  PHA
  LDA voiceFrequencyHi,Y
- LDY L8EBB,X
+ LDY voiceOffset,X
  STA SID+$01,Y          ; Set SID register $01 (high byte of the frequency)
  PLA
 
@@ -36718,35 +36728,94 @@
 ;   Category: Sound
 ;    Summary: Implement the BBC Micro's OSBYTE call
 ;
+; ------------------------------------------------------------------------------
+;
+; Arguments
+;
+;   A                   The OSBYTE number (21 or 129)
+;
+;   X                   The argument:
+;
+;                         * For OSBYTE 21, the number of the sound buffer to
+;                           flush
+;
+;                         * For OSBYTE 129, the number of the key to check
+;
 ; ******************************************************************************
 
 .HandleOSBYTE
 
- CMP #$81               ; ???
- BEQ HandleOSBYTE129
- CMP #21
- BEQ HandleOSBYTE21
- RTS
+ CMP #129               ; If A = 129 then jump to HandleOSBYTE129 to implement
+ BEQ HandleOSBYTE129    ; an OSBYTE 129 command (scan the keyboard for a
+                        ; specific key press)
+
+ CMP #21                ; If A = 21 then jump to HandleOSBYTE21 to implement an
+ BEQ HandleOSBYTE21     ; OSBYTE 21 command (flush sound buffer X)
+
+                        ; Only OSBYTEs 21 and 129 are implemented; all others
+                        ; are ignored
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
 ;       Name: HandleOSBYTE21
 ;       Type: Subroutine
 ;   Category: Sound
-;    Summary: Implement OSBYTE 21, which makes a sound ????
+;    Summary: Implement OSBYTE 21, which flushes a specific sound buffer
+;
+; ------------------------------------------------------------------------------
+;
+; Arguments:
+;
+;   X                   The number of the sound buffer to flush:
+;
+;                         * 0 = sound channel 0 buffer
+;
+;                         * 1 = sound channel 1 buffer
+;
+;                         * 2 = sound channel 2 buffer
 ;
 ; ******************************************************************************
 
 .HandleOSBYTE21
 
- LDY L8EBB,X            ; ???
- LDA #$80
+ LDY voiceOffset,X      ; Set Y to the offset from SID+$00 of the registers for
+                        ; voice X
+
+ LDA #128               ; ???
  STA L8E96,X
- STA L8E86,X
- LDA #0
- STA SID+$06,Y
- STA SID+$04,Y
- RTS
+
+ STA L8E86,X            ; ???
+
+ LDA #0                 ; Set SID register $06 for voice X to zero, which sets
+ STA SID+$06,Y          ; the release length and sustain volume for the voice
+                        ; as follows:
+                        ;
+                        ;   * Bits 0-3 = release length = 0
+                        ;
+                        ;   * Bits 4-7 = sustain volume = 0
+
+ STA SID+$04,Y          ; Zero SID register $04 (the voice control register for
+                        ; voice X), to reset the voice control as follows:
+                        ;
+                        ;   * Bit 0: 0 = voice off, release cycle
+                        ;
+                        ;   * Bit 1 clear = synchronization disabled
+                        ;
+                        ;   * Bit 2 clear = ring modulation disabled
+                        ;
+                        ;   * Bit 3 clear = enable voice
+                        ;
+                        ;   * Bit 4 clear = triangle waveform disabled
+                        ;
+                        ;   * Bit 5 clear = saw waveform disabled
+                        ;
+                        ;   * Bit 6 clear = square waveform disabled
+                        ;
+                        ;   * Bit 7 clear = noise waveform disabled
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
@@ -39047,7 +39116,7 @@
  STA L0092
  LDA #0
  ROL A
- STA L0093
+ STA L0092+1
  LDX L0097
  LDA #$18
  STA L0098
@@ -39059,7 +39128,7 @@
  ADC L0092
  STA toAddr
  LDA L3A20,X
- ADC L0093
+ ADC L0092+1
  STA toAddr+1
  JSR ShowBufferBlock
  LDA L3A40,X
@@ -39112,7 +39181,7 @@
  STA L0092
  LDA #0
  ROL A
- STA L0093
+ STA L0092+1
  LDX L0097
  LDY #0
  LDA L3A00,X
@@ -39120,7 +39189,7 @@
  ADC L0092
  STA toAddr
  LDA L3A20,X
- ADC L0093
+ ADC L0092+1
  STA toAddr+1
  LDA L3A40,X
  BNE C97F9
@@ -40178,45 +40247,80 @@
 
 .DrawSights
 
- LDA doNotDrawSights    ; ???
- BMI return_43
- LDA #$F9
- SEC
+ LDA doNotDrawSights    ; If bit 7 of doNotDrawSights is set then we do not draw
+ BMI dras1              ; the sights, so jump to dras1 to return from the
+                        ; subroutine
+
+                        ; The sights are in sprite 0, so we set the coordinates
+                        ; as follows:
+                        ;
+                        ;   x-coordinate = (xSightsSprite + 7) * 2
+                        ;
+                        ;   y-coordinate = 256 - (ySightsSprite + 7)
+                        ;
+                        ; We add 7 to the x-coordinate so we position the centre
+                        ; of the sprite at the coordinates, and we double the
+                        ; result because there are two bytes per pixel across
+                        ; the screen
+                        ;
+                        ; We add 7 to the y-coordinate so we position the centre
+                        ; of the sprite at the coordinates, and we subtract the
+                        ; result ySightsSprite from the screen height of 256
+                        ; because the origin for the value in ySightsSprite is
+                        ; at the bottom-left of the screen but the origin for
+                        ; the VIC II is at the top-left of the screen
+
+ LDA #249               ; Set the y-coordinate for sprite 0 in VIC register $00
+ SEC                    ; to 256 - (ySightsSprite + 7), i.e. 249 - ySightsSprite
  SBC ySightsSprite
  STA VIC+$01
- LDA #0
- STA L9A30
+
+ LDA #0                 ; Set (xSightsSpriteHi A) = xSightsSprite * 2
+ STA xSightsSpriteHi
  LDA xSightsSprite
  ASL A
- ROL L9A30
- CLC
- ADC #$0E
- STA VIC+$00
- LDA L9A30
+ ROL xSightsSpriteHi
+
+ CLC                    ; Set the following:
+ ADC #14                ;                         
+                        ;   (xSightsSpriteHi A) = (xSightsSpriteHi A) + 14
+                        ;                       = (xSightsSprite * 2) + 14
+                        ;                       = (xSightsSprite + 7) * 2
+                        ;
+                        ; starting with the low bytes
+
+ STA VIC+$00            ; Store the low byte of (xSightsSpriteHi A) in VIC
+                        ; register $00 to set bits 0-7 of the x-coordinate for
+                        ; sprite 0
+
+ LDA xSightsSpriteHi    ; Calculate the high byte of the above additon
  ADC #0
- STA L9A30
- LDA VIC+$10
- AND #$FE
- ORA L9A30
+ STA xSightsSpriteHi
+
+ LDA VIC+$10            ; Set bit 0 of VIC register $10 to bit 0 of the high
+ AND #%11111110         ; byte of (xSightsSpriteHi A), which sets bit 8 of the
+ ORA xSightsSpriteHi    ; x-coordinate for sprite 0 to bit 8 of the calculation
  STA VIC+$10
- LDA VIC+$15
- ORA #1
+
+ LDA VIC+$15            ; Set bit 0 of VIC register $15 to enable sprite 0, so
+ ORA #%00000001         ; the sights are shown on-screen
  STA VIC+$15
 
-.return_43
+.dras1
 
- RTS
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
-;       Name: L9A30
+;       Name: xSightsSpriteHi
 ;       Type: Variable
 ;   Category: Sights
-;    Summary: ???
+;    Summary: The high byte of the screen x-coordinate (in the range 0 to 320)
+;             of sprite 0, which contains the sights
 ;
 ; ******************************************************************************
 
-.L9A30
+.xSightsSpriteHi
 
  EQUB 0
 
@@ -40237,10 +40341,11 @@
 
 .RemoveSights
 
- LDA VIC+$15            ; ???
- AND #$FE
- STA VIC+$15
- RTS
+ LDA VIC+$15            ; Clear bit 0 of VIC register $15 to disable sprite 0,
+ AND #%11111110         ; which contains the sights, so the sights get removed    
+ STA VIC+$15            ; from the screen
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
