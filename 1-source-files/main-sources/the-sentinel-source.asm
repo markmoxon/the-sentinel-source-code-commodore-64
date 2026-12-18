@@ -17115,7 +17115,7 @@
 
 ; ******************************************************************************
 ;
-;       Name:  (Part 1 of 4)
+;       Name: DrawPolygonLines (Part 1 of 4)
 ;       Type: Subroutine
 ;   Category: Drawing polygons
 ;    Summary: Draw an analysed polygon into the screen buffer
