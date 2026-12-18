@@ -3304,23 +3304,23 @@
 
 .characterSet4
 
- SKIP 256 * 8           ; Character definitions for screen strip 4
+ SKIP 256 * 8           ; Character definitions in character set 4
 
 .characterSet3
 
- SKIP 256 * 8           ; Character definitions for screen strip 3
+ SKIP 256 * 8           ; Character definitions in character set 3
 
 .characterSet2
 
- SKIP 256 * 8           ; Character definitions for screen strip 2
+ SKIP 256 * 8           ; Character definitions in character set 2
 
 .characterSet1
 
- SKIP 256 * 8           ; Character definitions for screen strip 1
+ SKIP 256 * 8           ; Character definitions in character set 1
 
 .characterSet0
 
- SKIP 256 * 8           ; Character definitions for screen strip 0
+ SKIP 256 * 8           ; Character definitions in character set 0
 
 ; ******************************************************************************
 ;
@@ -34236,8 +34236,12 @@
 
 .gamo1
 
- STA screenStrip4,X     ; Set the X-th character of screen strip 4 (the top
-                        ; strip) to 240
+ STA screenStrip4,X     ; Store character number 240 in the X-th character block
+                        ; in screen strip 4, which is the strip along the top of
+                        ; the screen
+                        ;
+                        ; So this clears the character in column X in the top
+                        ; row of the screen
 
  DEX                    ; Decrement the loop counter
 
@@ -38489,12 +38493,10 @@
 
  PHA                    ; Store the icon type on the stack so we can preserve it
 
-                        ; The energy icons are stored in character definitions
-                        ; 240 onwards
-                        ;
-                        ;  in the
-                        ; screen strip at the top of the screen (i.e. screen
-                        ; strip 4), so we 
+                        ; The energy icons are defined in character definitions
+                        ; 240 onwards, so we set the character number for the
+                        ; X-th character in the top screen row to character
+                        ; number 220 + xIconCounter
 
  LDX xIconCounter       ; Set X to the column in which we want to draw the icon
 
@@ -38504,8 +38506,11 @@
                         ; icon we want to draw
 
  STA screenStrip4,X     ; Draw the icon by storing the character number in A in
-                        ; the X-th character block in screen strip 4 (i.e. the
-                        ; character in column X in the first row of the strip)
+                        ; the X-th character block in screen strip 4, which is
+                        ; the strip along the top of the screen
+                        ;
+                        ; So this sets the character in column X in the top row
+                        ; of the screen
 
  INC xIconCounter       ; Increment the icon counter to move along to the right
                         ; by one column, as we just drew an icon
@@ -38517,15 +38522,15 @@
 
 ; ******************************************************************************
 ;
-;       Name: screenStrip
+;       Name: characterSet
 ;       Type: Variable
 ;   Category: Graphics
-;    Summary: The number of the screen strip that is about to be or is being
-;             drawn by the raster line
+;    Summary: The number of the character set that is about to be or is
+;             currently being used to draw the game screen
 ;
 ; ******************************************************************************
 
-.screenStrip
+.characterSet
 
  EQUB 0
 
@@ -38534,8 +38539,8 @@
 ;       Name: rasterLines
 ;       Type: Variable
 ;   Category: Graphics
-;    Summary: The five raster lines where we change the character set in the
-;             interrupt handler to support five strips of character graphics
+;    Summary: The five raster lines where we switch the character set in the
+;             interrupt handler to support the scrolling landscape view
 ;
 ; ------------------------------------------------------------------------------
 ;
@@ -38547,34 +38552,34 @@
 
 .rasterLines
 
- EQUB 53                ; The raster line where we need to change character set
-                        ; within screen strip 0
+ EQUB 53                ; The raster line where we switch to the next set after
+                        ; character set 0 (i.e. to character set 4)
 
- EQUB 213               ; The raster line where we need to change character set
-                        ; within screen strip 1
+ EQUB 213               ; The raster line where we switch to the next set after
+                        ; character set 1 (i.e. to character set 0)
 
- EQUB 173               ; The raster line where we need to change character set
-                        ; within screen strip 2
+ EQUB 173               ; The raster line where we switch to the next set after
+                        ; character set 2 (i.e. to character set 1)
 
- EQUB 133               ; The raster line where we need to change character set
-                        ; within screen strip 3
+ EQUB 133               ; The raster line where we switch to the next set after
+                        ; character set 3 (i.e. to character set 2)
 
- EQUB 93                ; The raster line where we need to change character set
-                        ; within screen strip 4
+ EQUB 93                ; The raster line where we switch to the next set after
+                        ; character set 4 (i.e. to character set 3)
 
 ; ******************************************************************************
 ;
-;       Name: screenStripAddr
+;       Name: vicCharacterSet
 ;       Type: Variable
 ;   Category: Graphics
-;    Summary: VIC-II values for setting the addresses of character memory and
-;             screen memory for each screen strip
+;    Summary: VIC-II values for setting the address of character memory to use a
+;             specific character set (characterSet0 to characterSet4)
 ;
 ; ******************************************************************************
 
-.screenStripAddr
+.vicCharacterSet
 
- EQUB %11111000         ; When drawing screen strip 0, set VIC register $18 as
+ EQUB %11111000         ; To switch to character set 0, set VIC register $18 as
                         ; follows:
                         ;
                         ;   * Bits 1-3 = %100, so set the address of character
@@ -38587,7 +38592,7 @@
                         ;     bank at $4000 (so screen memory is at $7C00 to
                         ;     $7FFF)
 
- EQUB %11110110         ; When drawing screen strip 1, set VIC register $18 as
+ EQUB %11110110         ; To switch to character set 1, set VIC register $18 as
                         ; follows:
                         ;
                         ;   * Bits 1-3 = %011, so set the address of character
@@ -38600,7 +38605,7 @@
                         ;     bank at $4000 (so screen memory is at $7C00 to
                         ;     $7FFF)
 
- EQUB %11110100         ; When drawing screen strip 2, set VIC register $18 as
+ EQUB %11110100         ; To switch to character set 2, set VIC register $18 as
                         ; follows:
                         ;
                         ;   * Bits 1-3 = %010, so set the address of character
@@ -38613,7 +38618,7 @@
                         ;     bank at $4000 (so screen memory is at $7C00 to
                         ;     $7FFF)
 
- EQUB %11110010         ; When drawing screen strip 3, set VIC register $18 as
+ EQUB %11110010         ; To switch to character set 3, set VIC register $18 as
                         ; follows:
                         ;
                         ;   * Bits 1-3 = %001, so set the address of character
@@ -38626,7 +38631,7 @@
                         ;     bank at $4000 (so screen memory is at $7C00 to
                         ;     $7FFF)
 
- EQUB %11110000         ; When drawing screen strip 4, set VIC register $18 as
+ EQUB %11110000         ; To switch to character set 4, set VIC register $18 as
                         ; follows:
                         ;
                         ;   * Bits 1-3 = %000, so set the address of character
@@ -38644,8 +38649,8 @@
 ;       Name: doGameInterrupts
 ;       Type: Variable
 ;   Category: Main game loop
-;    Summary: The number of the screen strip where we should to the game-related
-;             parts of the interrupt handler, so they get run once on each frame
+;    Summary: The number of the raster line for the penultimate character set
+;             change, for scheduling game-related parts of the interrupt handler
 ;
 ; ******************************************************************************
 
@@ -38655,14 +38660,15 @@
 
 ; ******************************************************************************
 ;
-;       Name: topScreenStrip
+;       Name: firstCharacterSet
 ;       Type: Variable
 ;   Category: Graphics
-;    Summary: The number of the screen strip at the top of the screen
+;    Summary: The number of the character set that we use for drawing the first
+;             part of the game screen, right at the top of the screen
 ;
 ; ******************************************************************************
 
-.topScreenStrip
+.firstCharacterSet
 
  EQUB 0
 
@@ -38673,130 +38679,51 @@
 ;       Name: SetupRasterLines
 ;       Type: Subroutine
 ;   Category: Graphics
-;    Summary: Popluate the rasterLines table with the raster interrupt lines
-;             for the screen strip
+;    Summary: Populate the rasterLines table with the raster interrupt lines
+;             for switching between the five character sets
 ;
 ; ------------------------------------------------------------------------------
 ;
-; This routine popluates the rasterLines table.
+; This routine populates the rasterLines table.
 ;
-; The rasterLines table contains a number for each screen strip. This is the
-; number of the raster line that runs through the middle of the last character
-; row of that screen strip, which is where the interrupt handler switches the
-; character set to the new screen strip.
+; The rasterLines table contains a set of five raster line numbers. These raster
+; lines define the points at the interrupt handler switches to the next
+; character set.
 ;
-; The last row of each screen strip contains the same content as the first row
-; of the next screen strip, so the switch between character sets is not visible
-; on-screen (as the content of that character row is the same in both strips).
-;
-; The visible screen on a PAL system runs from raster line 50 to 250, with the
-; screen border above and below, so that's a screen height of 200 pixels. There
-; are five screen strips, each of which is 40 pixels, or five character rows
-; tall.
-;
-; The duplicate row at the bottom of each strip is in addition to the five rows
-; of content, so each strip actually consists of five rows of unique content
-; plus an extra row of duplicate content from the next strip. It might help to
-; think of the duplicate row as overlapping the first row of the next strip.
-;
-; Ignoring the duplicate rows, the layout of the visible part of an unscrolled
-; landscape screen looks like this in terms of raster lines:
-;
-;    51 -  90    Screen strip 4
-;    91 - 130    Screen strip 3
-;   131 - 170    Screen strip 2
-;   171 - 210    Screen strip 1
-;   211 - 250    Screen strip 0
-;
-; To display each strip, the raster interrupt needs to fire between each strip,
-; so we can switch the character set from one strip to the next. To ensure that
-; the switchover isn't visible, we allow for a couple of raster lines to be
-; drawn from the duplicate row at the end of the first strip before switching to
-; the new character set, so we set the raster interrupts at two lines after the
-; start of each strip, like this:
-;
-;    51 -  90    Screen strip 4, fire raster interrupt at 53 to swap to strip 4
-;    91 - 130    Screen strip 3, fire raster interrupt at 93 to swap to strip 3
-;   131 - 170    Screen strip 2, fire raster interrupt at 133 to swap to strip 2
-;   171 - 210    Screen strip 1, fire raster interrupt at 173 to swap to strip 1
-;   211 - 250    Screen strip 0, fire raster interrupt at 213 to swap to strip 0
-;
-; The latter figures (53, 83 etc.) are stored in the rasterLines table.
-;
-; The above examples are from an unscrolled landscape screen, such as the
-; initial landscape at the start of the game before any keys have beeen pressed.
-; Panning the landscape vertically changes these figures.
-;
-; The amount of scrolling is stored in the xScreenOffset and yScreenOffset
-; variables. These start at (0, 0) for the unscrolled landscape, and they
-; effectively demote the origin of the visible screen in terms of character
-; blocks, so (xScreenOffset, yScreenOffset) is the location of the character
-; block within screen memory that's shown at the top-left corner of the screen.
-;
-; This means that:
-;
-;   * Panning right moves the landscape to the left, increasing xScreenOffset
-;
-;   * Panning left moves the landscape to the right, decreasing xScreenOffset
-;
-;   * Panning down moves the landscape up the screen, increasing yScreenOffset
-;
-;   * Panning up moves the landscape down the screen, decreasing yScreenOffset
-;
-; For the raster line calculations, we only care about yScreenOffset. When the
-; screen is first set up and nothing has been scrolled, then the strips appear
-; on-screen in order, from the top down as 4, 3, 2, 1 and 0. But if the screen
-; has been panned then there may be a different strip number at the top, even
-; though the overall order will remain the same (with a decreasing strip number
-; as we go down the screen).
-;
-; We therefore need to apply the amount of vertical scrolling in yScreenOffset
-; to the raster line numbers to ensure that they are in the correct order for
-; the strips on-screen. If we consider the raster interrupt at line 133, where
-; we switch from strip 3 to strip 2 in the unscrolled view, then we apply the
-; vertical scroll like this as there are eight raster lines in each character
-; row):
-;
-;   133 - (yScreenOffset * 8)
-;
-; You can think about it like this: when the screen starts out with no panning
-; applied, yScreenOffset is zero. If we pan the screen down by yScreenOffset
-; character word, then the screen contents moves up by yScreenOffset * 8 pixels,
-; so any content that was on raster line 133 before the pan would now be on
-; raster line 133 - (yScreenOffset * 8), i.e. further up the screen by the
-; amount of scrolling. So the routine applies this to each of the raster line
-; calculations to get the correct line value.
-;
-; As a concrete example, when panning up, the screen moves down by eight
-; character rows, one row at a time. So the content on raster line 133 would
-; change to the following values on each subsequent call to SetupRasterLines:
-;
-;   133, 125, 118, 110, 102, 94, 86, 78, 70
-;
-; These lines are the points where we need to change the character set between
-; screen strips at each point in the eight-step panning action.
+; The line numbers in the rasterLines table are recalculated every time the
+; screen scrolls.
 ;
 ; ******************************************************************************
 
 .SetupRasterLines
 
- LDX #0                 ; We calculate the raster lines for five screen strips,
-                        ; so set a screen strip counter in X which we will
-                        ; iterate through 0, 4, 3, 2 and 1
+ LDX #0                 ; We calculate the raster lines for switching between
+                        ; five character sets,so set a counter in X which we
+                        ; will iterate through 0, 4, 3, 2 and 1
 
  LDA yScreenOffset      ; Set A = 253 - (yScreenOffset * 8)
  ASL A                  ;
  ASL A                  ; So A contains raster line 253, but with the correct
  ASL A                  ; amount of vertical scrolling applied
  EOR #$FF               ;
- SEC                    ; Specifically, either A or A - 200 gives us the raster
- ADC #253               ; line in the middle of the last character row in screen
-                        ; strip 0 (the amount of scrolling determines whether we
-                        ; need to subtract 200 to get within the visible range
-                        ; of 51 to 250)
+ SEC                    ; Specifically, this gives us the raster line where we
+ ADC #253               ; we switch to the next set after character set 0 (i.e.
+                        ; to character set 4)
+                        ;
+                        ; The amount of scrolling determines whether we need to
+                        ; subtract 200 from A to get within the visible range
+                        ; of 51 to 250, which gets done in the loop we are about
+                        ; to join
+                        ;
+                        ; If there is no scrolling then yScreenOffset is zero
+                        ; and A is 253, which gets subtracted to 53 in the loop
+                        ; and stored as the raster line for switching out of
+                        ; character set 0 (used at the bottom of the unscrolled
+                        ; screen) and into character set 4 (used at the top of
+                        ; the unscrolled screen)
 
  JMP strp3              ; Jump into the main loop at strp3 to start the
-                        ; calculation from raster line A and screen strip X = 0,
+                        ; calculation from raster line A and character set X = 0,
                         ; with X iterating through 0, 4, 3, 2 and 1
 
 .strp1
@@ -38882,13 +38809,13 @@
 
 .strp6
 
- STA rasterLines,X  ; Store the raster line in A in rasterLines for
-                        ; strip number X, so this sets the the raster line for
-                        ; the middle of the last character row in screen strip X
+ STA rasterLines,X      ; Store the raster line in A in rasterLines as this is
+                        ; the raster line where we need to switch to character
+                        ; set X
 
- CMP #91                ; If A < 91 then X is the screen strip at the top of the
- BCS strp7              ; screen, so set topScreenStrip to the strip number in X
- STX topScreenStrip
+ CMP #91                ; If A < 91 then X is the number of the first character
+ BCS strp7              ; set at we use for the top of the screen, so store this
+ STX firstCharacterSet  ; in firstCharacterSet
 
 .strp7
 
@@ -38897,59 +38824,34 @@
  BNE strp1              ; Loop back to strp1 so X iterates through 0, 4, 3, 2
                         ; and 1
 
-                        ; We now configure the first raster interrupt, which
-                        ; fires in the middle of the last character row of the
-                        ; strip at the top of the screen
+                        ; We now configure the first raster interrupt, which is
+                        ; the first character set we make as the raster works
+                        ; down the screen
 
- LDX topScreenStrip     ; Set screenStrip to the number of the screen strip at
- STX screenStrip        ; the top of the screen, as this is the first to be
-                        ; drawn by the raster line
+ LDX firstCharacterSet  ; Set characterSet to the number of the first character
+ STX characterSet       ; set to be used for drawing the top part of the screen
 
- LDA rasterLines,X  ; Set VIC register $12 to the X-th entry from the table
- STA VIC+$12            ; at rasterLines, which contains the raster line for
-                        ; the middle of the last character row of the strip at
-                        ; the top of the screen
+ LDA rasterLines,X      ; Set VIC register $12 to the X-th entry from the table
+ STA VIC+$12            ; at rasterLines, which contains the raster line where
+                        ; we switch out of character set X and into the next one
 
  LDA VIC+$11            ; Clear bit 7 of VIC register $11 to set the raster
  AND #%01111111         ; interrupt to be generated at the scan line we just set
- STA VIC+$11            ; in VIC register $12
+ STA VIC+$11            ; in VIC register $12, so this will fire when we need to
+                        ; switch out of character set X and into the next one
 
- LDA screenStripAddr,X  ; Set VIC register $18 to the X-th entry from the table
- STA VIC+$18            ; at screenStripAddr, which sets the addresses of
-                        ; character memory for the strip we are about to draw,
-                        ; as follows:
-                        ;
-                        ;   * When drawing strip 4, character memory is at
-                        ;     offset $0000 to $07FF, which is $4000 to $47FF
-                        ;     within VIC-II bank 1
-                        ;
-                        ;   * When drawing strip 3, character memory is at
-                        ;     offset $0800 to $0FFF, which is $4800 to $4FFF
-                        ;     within VIC-II bank 1
-                        ;
-                        ;   * When drawing strip 2, character memory is at
-                        ;     offset $1000 to $17FF, which is $5000 to $57FF
-                        ;     within VIC-II bank 1
-                        ;
-                        ;   * When drawing strip 1, character memory is at
-                        ;     offset $1800 to $1FFF, which is $5800 to $5FFF
-                        ;     within VIC-II bank 1
-                        ;
-                        ;   * When drawing strip 0, character memory is at
-                        ;     offset $2000 to $27FF, which is $6000 to $67FF
-                        ;     within VIC-II bank 1
-                        ;
-                        ; Screen memory remains at offset $3C00 to $3FFF
-                        ; throughout the drawing process (i.e. $7C00 to $7FFF
-                        ; within VIC-II bank 1)
+ LDA vicCharacterSet,X  ; Set VIC register $18 to the X-th entry from the table
+ STA VIC+$18            ; at vicCharacterSet, to switch the screen display to
+                        ; character set X
 
  TXA                    ; Set A = X + 2
  CLC                    ;
- ADC #2                 ; X contains the number of the screen strip at the top
-                        ; of the screen, and the strip numbers ascend as we
-                        ; move up the screen, so X + 1 would contain the number
-                        ; of the bottom strip on-screen, and X + 2 contains the
-                        ; number of the penultimate strip on-screen
+ ADC #2                 ; X contains the number of the first character set
+                        ; change at the top of the screen, and the raster line
+                        ; numbers ascend as we move up the screen, so X + 1 is
+                        ; the number of the last character set change on-screen,
+                        ; and X + 2 is the number of the raster line for the
+                        ; penultimate character set change
 
  CMP #5                 ; If A < 5 then skip the following instruction
  BCC strp8
@@ -38957,7 +38859,7 @@
  SBC #5                 ; Set A = A - 5
                         ;
                         ; This ensures that A is in the range 0 to 4 by setting
-                        ; A = A mod 5, so it's a valid strip number
+                        ; A = A mod 5, so it's a valid raster line number
                         ;
                         ; The subtraction works because we know the C flag is
                         ; set
@@ -38967,7 +38869,7 @@
  STA doGameInterrupts   ; Store the value of A in doGameInterrupts, so we only
                         ; run the game-related parts of the interrupt handler
                         ; once on each frame (and specifically when the raster
-                        ; reaches the start of the penultimate strip on-screen)
+                        ; reaches the penultimate character set change)
 
  RTS                    ; Return from the subroutine
 
@@ -39062,8 +38964,8 @@
                         ; If we get here then then the screen is in multicolour
                         ; text mode, so this is the game screen
 
- LDX screenStrip        ; Set X to the number of the screen strip that we drew
-                        ; in the last interrupt
+ LDX characterSet       ; Set X to the number of the character set that we used
+                        ; to draw the game screen in the last interrupt
 
  DEX                    ; Decrement X to give us the number of the screen strip
                         ; we need to draw in this interrupt (as we work through
@@ -39076,53 +38978,29 @@
 
 .irqh2
 
- STX screenStrip        ; Update screenStrip with the number of the screen strip
-                        ; is about to be drawn by the raster line
+ STX characterSet       ; Update characterSet with the number of the character
+                        ; set that is about to be used to draw the game screen
 
  LDA rasterLines,X      ; Set VIC register $12 to the X-th entry from the table
- STA VIC+$12            ; at rasterLines, which contains the raster line for
-                        ; the middle of the last character row of the strip we
-                        ; are about to draw
+ STA VIC+$12            ; at rasterLines, which contains the raster line where
+                        ; we switch out of character set X and into the next one
 
  LDA VIC+$11            ; Clear bit 7 of VIC register $11 to set the raster
  AND #%01111111         ; interrupt to be generated at the scan line we just set
- STA VIC+$11            ; in VIC register $12
+ STA VIC+$11            ; in VIC register $12, so this will fire when we need to
+                        ; switch out of character set X and into the next one
 
- LDA screenStripAddr,X  ; Set VIC register $18 to the X-th entry from the table
- STA VIC+$18            ; at screenStripAddr, which sets the addresses of
-                        ; character memory for the strip we are about to draw,
-                        ; as follows:
-                        ;
-                        ;   * When drawing strip 4, character memory is at
-                        ;     offset $0000 to $07FF, which is $4000 to $47FF
-                        ;     within VIC-II bank 1
-                        ;
-                        ;   * When drawing strip 3, character memory is at
-                        ;     offset $0800 to $0FFF, which is $4800 to $4FFF
-                        ;     within VIC-II bank 1
-                        ;
-                        ;   * When drawing strip 2, character memory is at
-                        ;     offset $1000 to $17FF, which is $5000 to $57FF
-                        ;     within VIC-II bank 1
-                        ;
-                        ;   * When drawing strip 1, character memory is at
-                        ;     offset $1800 to $1FFF, which is $5800 to $5FFF
-                        ;     within VIC-II bank 1
-                        ;
-                        ;   * When drawing strip 0, character memory is at
-                        ;     offset $2000 to $27FF, which is $6000 to $67FF
-                        ;     within VIC-II bank 1
-                        ;
-                        ; Screen memory remains at offset $3C00 to $3FFF
-                        ; throughout the drawing process (i.e. $7C00 to $7FFF
-                        ; within VIC-II bank 1)
+ LDA vicCharacterSet,X  ; Set VIC register $18 to the X-th entry from the table
+ STA VIC+$18            ; at vicCharacterSet, to switch the screen display to
+                        ; character set X
 
  CPX doGameInterrupts   ; If doGameInterrupts = X then this is the penultimate
- BEQ irqh4              ; strip on-screen, which we chose in SetupRasterLines
-                        ; as the point in the raster process where we should run
-                        ; the game-related parts of the interrupt handler
+ BEQ irqh4              ; character set change, as set by the SetupRasterLines
+                        ; routine, which is is the point in the raster process
+                        ; where we run the game-related parts of the interrupt
+                        ; handler
                         ;
-                        ; So jump to irqh4 to so this
+                        ; So jump to irqh4 to do this
 
  LDA drawLandscape      ; If bit 7 of drawLandscape is clear, skip the following
  BPL irqh3              ; to return from the interrupt handler
@@ -39147,7 +39025,7 @@
                         ; If we get here then then the screen is either in
                         ; multicolour bitmap mode (so it's a title screen) or
                         ; it's in multicolour text mode (for the main game) and
-                        ; we have reached the screen strip in doGameInterrupts
+                        ; we have reached the penultimate character set change
                         ;
                         ; In either case we now process the sound, and if
                         ; gameplay is in progress, we run the game-related part
@@ -39894,7 +39772,8 @@
                         ; corner of screen memory matches the first character
                         ; definition in character memory
 
- JSR SetupRasterLines   ; ???
+ JSR SetupRasterLines   ; Calculate the raster interrupt lines for switching
+                        ; between the five character sets
 
  LDA #6                 ; Set VIC register $27 to set the colour for sprite 0 to
  STA VIC+$27            ; colour 6 (blue)
@@ -46511,8 +46390,11 @@
 
  STY LB005
  JSR ShowScreenBuffer-2
- JSR SetupRasterLines
- LDY LB005
+
+ JSR SetupRasterLines   ; Calculate the raster interrupt lines for switching
+                        ; between the five character sets
+
+ LDY LB005              ; ???
  LDX #0
  CLC
 
