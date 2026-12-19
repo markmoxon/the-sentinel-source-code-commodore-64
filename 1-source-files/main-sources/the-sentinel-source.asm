@@ -45782,30 +45782,6 @@
 
 ; ******************************************************************************
 ;
-;       Name: stripData
-;       Type: Variable
-;   Category: Landscape
-;    Summary: Storage for tile data when smoothing strips of tiles during the
-;             landscape generation process
-;  Deep dive: Generating the landscape
-;             Source code clues hidden in the game binary
-;
-; ******************************************************************************
-
-.stripData
-
- SKIP 0                 ; Memory from $AD00 to $ADFF has two separate uses
-                        ;
-                        ; During the landscape generation process, it is used
-                        ; for storing tile data that can be discarded once the
-                        ; landscape is generated (this is stored in stripData
-                        ; and tilesAtAltitude)
-                        ;
-                        ; During gameplay it is used to store the xPolygonLeft
-                        ; table
-
-; ******************************************************************************
-;
 ;       Name: xPolygonLeft
 ;       Type: Variable
 ;   Category: Drawing polygons
@@ -45816,6 +45792,121 @@
 ; ******************************************************************************
 
 .xPolygonLeft
+
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; These bytes appear to be
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; unused
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+
+; ******************************************************************************
+;
+;       Name: xPolygonRight
+;       Type: Variable
+;   Category: Drawing polygons
+;    Summary: The pixel x-coordinate of the right edge of each pixel line in the
+;             polygon being drawn
+;  Deep dive: Drawing filled polygons
+;
+; ******************************************************************************
+
+.xPolygonRight
+
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; These bytes appear to be
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; unused
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00
+
+; ******************************************************************************
+;
+;       Name: stripData
+;       Type: Variable
+;   Category: Landscape
+;    Summary: Storage for tile data when smoothing strips of tiles during the
+;             landscape generation process
+;  Deep dive: Generating the landscape
+;             Source code clues hidden in the game binary
+;
+; ******************************************************************************
+
+ CLEAR $AD00, $AF00     ; Memory from $AD00 to $AEFF has two separate uses
+ ORG $AD00              ;
+                        ; During the landscape generation process, it is used
+                        ; for storing tile data that can be discarded once the
+                        ; landscape is generated (this is stored in stripData,
+                        ; tilesAtAltitude, maxAltitude, xTileMaxAltitude and
+                        ; zTileMaxAltitude)
+                        ;
+                        ; During gameplay it is used to store the xPolygonLeft
+                        ; and xPolygonRight tables
+                        ;
+                        ; These lines rewind BeebAsm's assembly back to $AD00
+                        ; and clear the block from that point to the end of the
+                        ; xPolygonLeft and xPolygonRight variables at $AF00,
+                        ; so we can assemble the landscape variables
+                        ;
+                        ; The game binary contains workspace noise at this point
+                        ; which we include to ensure that we generate an exact
+                        ; match for the game binary
+
+.stripData
 
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; These values are workspace
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; noise and have no meaning
@@ -45870,29 +45961,6 @@
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
-
-; ******************************************************************************
-;
-;       Name: xPolygonRight
-;       Type: Variable
-;   Category: Drawing polygons
-;    Summary: The pixel x-coordinate of the right edge of each pixel line in the
-;             polygon being drawn
-;  Deep dive: Drawing filled polygons
-;
-; ******************************************************************************
-
-.xPolygonRight
-
- SKIP 0                 ; Memory from $AE00 to $AEFF has two separate uses
-                        ;
-                        ; During the landscape generation process, it is used
-                        ; for storing tile data that can be discarded once the
-                        ; landscape is generated (this is stored in maxAltitude,
-                        ; xTileMaxAltitude and zTileMaxAltitude)
-                        ;
-                        ; During gameplay it is used to store the xPolygonRight
-                        ; table
 
 ; ******************************************************************************
 ;
