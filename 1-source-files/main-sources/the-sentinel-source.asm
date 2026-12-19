@@ -1532,11 +1532,11 @@
 
  SKIP 1                 ; ???
 
-.L0096
+.xL0096
 
  SKIP 1                 ; ???
 
-.L0097
+.yL0097
 
  SKIP 1                 ; ???
 
@@ -3002,9 +3002,13 @@
 
 .viewScreenAddr
 
- EQUW $60C0             ; The screen address of the player's scrolling landscape
-                        ; view, which is just below the icon and scanner row at
-                        ; the top of the screen
+ EQUW $60C0             ; The address of screen memory for the multicolour
+                        ; bitmap mode that's used for the title screens (this is
+                        ; set to $E000 in ResetScreenAddress and is not changed
+                        ; again)
+                        ;
+                        ; The value shown here is workspace noise and has no
+                        ; no meaning
 
 .sightsScreenAddr
 
@@ -6284,7 +6288,7 @@
 .ResetTilesObjects
 
  LDA #%00000000         ; Switch to the multicolour bitmap screen mode that we
- JSR SetScreenMode      ; for the title screens
+ JSR SetScreenMode      ; use for the title screens
 
                         ; We now set the following variable block to %11111111
                         ; to indicate that all tiles are visible:
@@ -15522,9 +15526,9 @@
 
 .updo7
 
- STA L0096
+ STA xL0096
  LDA yScreenOffset
- STA L0097
+ STA yL0097
 
  BIT ditherObjectSights ; If bit 6 of ditherObjectSights is clear then we do not
  BVC updo9              ; draw the object on-screen with a dithered effect, so
@@ -15596,7 +15600,7 @@
                         ; We have updated an on-screen character column, so now
                         ; we move to the next character column to the right
 
- LDA L0096              ; ???
+ LDA xL0096             ; ???
  CLC
  ADC #1
  CMP #$28
@@ -15605,7 +15609,7 @@
 
 .updo11
 
- STA L0096              ; ???
+ STA xL0096             ; ???
 
 .updo12
 
@@ -29363,26 +29367,26 @@
 .game10
 
  LDA performScroll      ; If bit 7 of performScroll is clear then we do not need
- BPL C3680              ; to do a scroll of the landscape view, sojump to C3680
-                        ; to skip the following
+ BPL game12             ; to do a scroll of the landscape view, so jump to
+                        ; game12 to skip the following
 
- JSR sub_C96C0          ; ???
+ JSR ScrollPlayerView   ; ???
 
  JSR ScrollCharacters   ; ???
 
  LDA activateSentinel   ; If bit 7 of activateSentinel is set then the Sentinel
- BMI C367B              ; has not yet been activated at the start of the game,
-                        ; so jump to C367B to skip the following
+ BMI game11             ; has not yet been activated at the start of the game,
+                        ; so jump to game11 to skip the following
 
  JSR UpdateEnemyTimers  ; Update the timers that control the enemy tactics
 
-.C367B
+.game11
 
  LDA #%00000000         ; Clear bit 7 of performScroll to flag that we have done
  STA performScroll      ; a scroll of the landscape view, as flagged in the
                         ; interrupt routine
 
-.C3680
+.game12
 
  LDA scrollCounter      ; Loop around until scrollCounter is zero, so this waits
  BNE game10             ; until the interrupt handler has finished scrolling the
@@ -34074,7 +34078,7 @@
  STA fromAddr+1
  LDA L009D
  CLC
- ADC L0096
+ ADC xL0096
  CMP #$28
  BCC dith6
  SBC #$28
@@ -34091,7 +34095,7 @@
  STA L0092+1
  LDA L009E
  CLC
- ADC L0097
+ ADC yL0097
  CMP #$19
  BCC dith7
  SBC #$19
@@ -39224,21 +39228,22 @@
 
 ; ******************************************************************************
 ;
-;       Name: sub_C96C0
+;       Name: ScrollPlayerView
 ;       Type: Subroutine
 ;   Category: Graphics
-;    Summary: ???
+;    Summary: Configure scrolling of the screen to implement the player's
+;             scrolling landscape view
 ;
 ; ******************************************************************************
 
-.sub_C96C0
+.ScrollPlayerView
 
  LDY lastPanKeyPressed  ; ???
  CPY #2
  BCS C970C
  LDA xScreenOffset
  CLC
- ADC updateOffsetHi,Y
+ ADC L992B,Y
  BPL C96D2
  LDA #$27
  BNE C96D8
@@ -39253,16 +39258,16 @@
 
  STA xScreenOffset
  CLC
- ADC updateOffsetLo,Y
+ ADC L9927,Y
  CMP #$28
  BCC C96E4
  SBC #$28
 
 .C96E4
 
- STA L0096
+ STA xL0096
  LDA yScreenOffset
- STA L0097
+ STA yL0097
  BIT sightsAreVisible
  BPL C9709
  SEI
@@ -39285,7 +39290,7 @@
 
  LDA yScreenOffset
  CLC
- ADC updateOffsetHi,Y
+ ADC L992B,Y
  BPL C9718
  LDA #$18
  BNE C971E
@@ -39300,16 +39305,16 @@
 
  STA yScreenOffset
  CLC
- ADC updateOffsetLo,Y
+ ADC L9927,Y
  CMP #$19
  BCC C972A
  SBC #$19
 
 .C972A
 
- STA L0097
+ STA yL0097
  LDA xScreenOffset
- STA L0096
+ STA xL0096
  BIT sightsAreVisible
  BPL C9744
  LDA VIC+$01
@@ -39412,7 +39417,7 @@
 
 .ShowBufferColumn
 
- LDA L0096              ; ???
+ LDA xL0096             ; ???
  ASL A
  ASL A
  ASL A
@@ -39420,7 +39425,7 @@
  LDA #0
  ROL A
  STA L0092+1
- LDX L0097
+ LDX yL0097
  LDA #$18
  STA L0098
 
@@ -39477,7 +39482,7 @@
 
 .ShowBufferRow
 
- LDA L0096              ; ???
+ LDA xL0096             ; ???
  ASL A
  ASL A
  ASL A
@@ -39485,7 +39490,7 @@
  LDA #0
  ROL A
  STA L0092+1
- LDX L0097
+ LDX yL0097
  LDY #0
  LDA rowToCharAddrLo,X
  CLC
@@ -39498,10 +39503,10 @@
  BNE C97F9
  LDA #$28
  SEC
- SBC L0096
+ SBC xL0096
  TAX
  JSR CopyToCharacters
- LDX L0096
+ LDX xL0096
  BEQ return_40
  LDA toAddr
  SEC
@@ -39526,10 +39531,10 @@
  STA toAddr2
  LDA #$28
  SEC
- SBC L0096
+ SBC xL0096
  TAX
  JSR CopyTo2Characters
- LDX L0096
+ LDX xL0096
  BEQ return_41
  LDA toAddr
  SEC
@@ -39761,9 +39766,9 @@
 
 .ShowNewLandscape
 
- LDA #0                 ; Zero L0096 and L0097 ???
- STA L0096
- STA L0097
+ LDA #0                 ; Zero xL0096 and yL0097 ???
+ STA xL0096
+ STA yL0097
 
  STA xScreenOffset      ; Zero the screen offsets to reset the scrolling
  STA yScreenOffset      ; position of the main game screen so the top-left
@@ -39786,9 +39791,9 @@
 
 .loop_C98E7
 
- LDA #25                ; Set X = L0097 + 25
+ LDA #25                ; Set X = yL0097 + 25
  CLC
- ADC L0097
+ ADC yL0097
  TAX
 
  LDA screenRowAddrLo,X
@@ -39799,9 +39804,9 @@
  JSR ShowBufferRow      ; Call ShowBufferRow to copy the contents of the screen
                         ; buffer into screen memory
 
- INC L0097
+ INC yL0097
 
- LDX L0097
+ LDX yL0097
  CPX #25
  BNE loop_C98E7
 
@@ -39830,37 +39835,35 @@
 
 ; ******************************************************************************
 ;
-;       Name: updateOffsetLo
+;       Name: L9927
 ;       Type: Variable
-;   Category: Screen buffer
-;    Summary: The offset within screen memory for the player's landscape view
-;             of the area to update following a scroll (low byte)
+;   Category: ???
+;    Summary: ???
 ;
 ; ******************************************************************************
 
-.updateOffsetLo
+.L9927
 
- EQUB LO(295)           ; Direction 0 = 295 (pan right, scroll left) ???
- EQUB LO(-256)          ; Direction 1 = -256 (pan left, scroll right)
- EQUB LO(-256)          ; Direction 2 = -256 (pan up, scroll down)
- EQUB LO(279)           ; Direction 3 = 279 (pan down, scroll up)
+ EQUB 39                ; Direction 0 = 39 (pan right, scroll left) ???
+ EQUB 0                 ; Direction 1 = 0 (pan left, scroll right)
+ EQUB 0                 ; Direction 2 = 0 (pan up, scroll down)
+ EQUB 23                ; Direction 3 = 23 (pan down, scroll up)
 
 ; ******************************************************************************
 ;
-;       Name: updateOffsetHi
+;       Name: L992B
 ;       Type: Variable
-;   Category: Screen buffer
-;    Summary: The offset within screen memory for the player's landscape view
-;             of the area to update following a scroll (high byte)
+;   Category: ???
+;    Summary: ???
 ;
 ; ******************************************************************************
 
-.updateOffsetHi
+.L992B
 
- EQUB HI(295)           ; Direction 0 = 295 (pan right, scroll left) ???
- EQUB HI(-256)          ; Direction 1 = -256 (pan left, scroll right)
- EQUB HI(-256)          ; Direction 2 = -256 (pan up, scroll down)
- EQUB HI(279)           ; Direction 3 = 279 (pan down, scroll up)
+ EQUB 1                 ; Direction 0 = 1 (pan right, scroll left) ???
+ EQUB -1                ; Direction 1 = -1 (pan left, scroll right)
+ EQUB -1                ; Direction 2 = -1 (pan up, scroll down)
+ EQUB 1                 ; Direction 3 = 1 (pan down, scroll up)
 
 ; ******************************************************************************
 ;
