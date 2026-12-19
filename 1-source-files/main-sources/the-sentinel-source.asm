@@ -1295,8 +1295,8 @@
 
 .screenAddrHi
 
- SKIP 1                 ; The high byte of the screen memory address in the
-                        ; ScrollPlayerView routine
+ SKIP 1                 ; This variable is unused in this version of The
+                        ; Sentinel
 
 .viewingObject
 
@@ -38906,8 +38906,8 @@
 ;   * If a game is in progress and the Sentinel has not won and the game is not
 ;     paused, then:
 ;
-;     * If scrollCounter is non-zero then call ScrollPlayerView (which
-;       decrements scrollCounter) and ShowIconBuffer
+;     * If scrollCounter is non-zero then set bit 7 of performScroll to flag
+;       that we need to scroll the landscape view in the main game loop
 ;
 ;     * If the Sentinel has been activated, call UpdateEnemyTimers and
 ;       UpdateScanner
@@ -39370,9 +39370,7 @@
                         ;
                         ; We do this by taking the current value of the address
                         ; in screenBufferAddr(1 0) and applying the change in
-                        ; scrollScreen(Hi Lo) for the current pan direction in
-                        ; Y, just as we did when we updated the screen address
-                        ; in viewScreenAddr(1 0) in the ScrollPlayerView routine
+                        ; scrollScreen(Hi Lo) for the current pan direction in Y
 
  LDA screenBufferAddr   ; Add scrollScreen(Hi Lo) for this pan direction to the
  CLC                    ; address in screenBufferAddr(1 0), starting with the
