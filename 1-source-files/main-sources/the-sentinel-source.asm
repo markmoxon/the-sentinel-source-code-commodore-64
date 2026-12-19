@@ -1520,25 +1520,43 @@
 
  SKIP 1                 ; The number of the object we are currently processing
 
-.L0092
+.xByteOffset
 
- SKIP 2                 ; ???
+ SKIP 2                 ; The offset into each character set caused by the
+                        ; current amount of scrolling, in terms of bytes in
+                        ; the x-axis, i.e. character columns * 8
 
 .xScreenOffset
 
- SKIP 1                 ; ???
+ SKIP 1                 ; The current amount of scrolling in terms of characters
+                        ; in the x-axis, i.e. character columns
+                        ;
+                        ; This is the equivalent to the offset within character
+                        ; memory of the origin at the top-left of the visible
+                        ; screen (or, in BBC Micro terms, the amount of hardware
+                        ; scrolling being applied horizontally)
 
 .yScreenOffset
 
- SKIP 1                 ; ???
+ SKIP 1                 ; The current amount of scrolling in terms of characters
+                        ; in the y-axis, i.e. character rows
+                        ;
+                        ; This is the equivalent to the offset within character
+                        ; memory of the origin at the top-left of the visible
+                        ; screen (or, in BBC Micro terms, the amount of hardware
+                        ; scrolling being applied vertically)
 
-.xL0096
+.xCharacterOffset
 
- SKIP 1                 ; ???
+ SKIP 1                 ; The offset into each character set caused by the
+                        ; current amount of scrolling, in terms of characters in
+                        ; the x-axis, i.e. character columns
 
-.yL0097
+.yCharacterOffset
 
- SKIP 1                 ; ???
+ SKIP 1                 ; The offset into each character set caused by the
+                        ; current amount of scrolling, in terms of characters in
+                        ; the y-axis, i.e. character rows
 
 .L0098
 
@@ -15526,9 +15544,9 @@
 
 .updo7
 
- STA xL0096
+ STA xCharacterOffset
  LDA yScreenOffset
- STA yL0097
+ STA yCharacterOffset
 
  BIT ditherObjectSights ; If bit 6 of ditherObjectSights is clear then we do not
  BVC updo9              ; draw the object on-screen with a dithered effect, so
@@ -15600,7 +15618,7 @@
                         ; We have updated an on-screen character column, so now
                         ; we move to the next character column to the right
 
- LDA xL0096             ; ???
+ LDA xCharacterOffset   ; ???
  CLC
  ADC #1
  CMP #$28
@@ -15609,7 +15627,7 @@
 
 .updo11
 
- STA xL0096             ; ???
+ STA xCharacterOffset   ; ???
 
 .updo12
 
@@ -30595,20 +30613,58 @@
 
 ; ******************************************************************************
 ;
-;       Name: L3A40
+;       Name: rowsToDuplicate
 ;       Type: Variable
 ;   Category: Graphics
-;    Summary: ???
+;    Summary: A table that identifies which rows within the character sets need
+;             duplicating to enable a smooth switch between sets
+;
+; ------------------------------------------------------------------------------
+;
+; When switching between character sets, we ensure that the switch between sets
+; won't change the contents of the character row where the raster line interrupt
+; fires. We do this by ensuring that the characters in the first character set
+; match those in the second character set for the row where the switching
+; occurs.
+;
+; This table maps rows within character memory to a value. A value of zero means
+; that we do not need to duplicate the characters on this row within the
+; character set, while a non-zero means we do need to duplicate the content,
+; with the value giving the offset of ???
 ;
 ; ******************************************************************************
 
-.L3A40
+.rowsToDuplicate
 
- EQUB $00, $00, $00, $00, $08 ; Add this to get address of second copy in x2?
- EQUB $00, $00, $00, $00, $08
- EQUB $00, $00, $00, $00, $08
- EQUB $00, $00, $00, $00, $08
- EQUB $00, $00, $00, $00, $20
+ EQUB 0                 ; Duplicate the last row of the first character set on
+ EQUB 0                 ; the screen, with an offset of 8
+ EQUB 0
+ EQUB 0
+ EQUB 8
+
+ EQUB 0                 ; Duplicate the last row of the second character set on
+ EQUB 0                 ; the screen, with an offset of 8
+ EQUB 0
+ EQUB 0
+ EQUB 8
+
+ EQUB 0                 ; Duplicate the last row of the third character set on
+ EQUB 0                 ; the screen, with an offset of 8
+ EQUB 0
+ EQUB 0
+ EQUB 8
+
+ EQUB 0                 ; Duplicate the last row of the fourth character set on
+ EQUB 0                 ; the screen, with an offset of 8
+ EQUB 0
+ EQUB 0
+ EQUB 8
+
+ EQUB 0                 ; Duplicate the last row of the fifth character set on
+ EQUB 0                 ; the screen, with an offset of 32
+ EQUB 0
+ EQUB 0
+ EQUB 32
 
  EQUB $FF, $FF          ; These bytes appear to be unused
  EQUB $FF, $FF          ;
@@ -34078,7 +34134,7 @@
  STA fromAddr+1
  LDA L009D
  CLC
- ADC xL0096
+ ADC xCharacterOffset
  CMP #$28
  BCC dith6
  SBC #$28
@@ -34089,13 +34145,13 @@
  ASL A
  ASL A
  ORA L009F
- STA L0092
+ STA xByteOffset
  LDA #0
  ROL A
- STA L0092+1
+ STA xByteOffset+1
  LDA L009E
  CLC
- ADC yL0097
+ ADC yCharacterOffset
  CMP #$19
  BCC dith7
  SBC #$19
@@ -34105,14 +34161,14 @@
  TAX
  LDA rowToCharAddrLo,X
  CLC
- ADC L0092
+ ADC xByteOffset
  STA toAddr
  STA toAddr2
  LDA rowToCharAddrHi,X
- ADC L0092+1
+ ADC xByteOffset+1
  STA toAddr+1
  CLC
- ADC L3A40,X
+ ADC rowsToDuplicate,X
  STA toAddr2+1
  LDA ditherRandom
  LSR A
@@ -38195,7 +38251,7 @@
  ADC #0
  STA screenAddr+1
  CLC
- ADC L3A40,X
+ ADC rowsToDuplicate,X
  STA L00A1+1
  LDA randomGenerator+2
  ASL A
@@ -39265,9 +39321,9 @@
 
 .C96E4
 
- STA xL0096
+ STA xCharacterOffset
  LDA yScreenOffset
- STA yL0097
+ STA yCharacterOffset
  BIT sightsAreVisible
  BPL C9709
  SEI
@@ -39312,9 +39368,9 @@
 
 .C972A
 
- STA yL0097
+ STA yCharacterOffset
  LDA xScreenOffset
- STA xL0096
+ STA xCharacterOffset
  BIT sightsAreVisible
  BPL C9744
  LDA VIC+$01
@@ -39417,40 +39473,40 @@
 
 .ShowBufferColumn
 
- LDA xL0096             ; ???
+ LDA xCharacterOffset   ; ???
  ASL A
  ASL A
  ASL A
- STA L0092
+ STA xByteOffset
  LDA #0
  ROL A
- STA L0092+1
- LDX yL0097
+ STA xByteOffset+1
+ LDX yCharacterOffset
  LDA #$18
  STA L0098
 
-.C9777
+.dcol1
 
  LDA rowToCharAddrLo,X
  CLC
- ADC L0092
+ ADC xByteOffset
  STA toAddr
  LDA rowToCharAddrHi,X
- ADC L0092+1
+ ADC xByteOffset+1
  STA toAddr+1
  JSR CopyToCharacter
- LDA L3A40,X
- BEQ C979E
+ LDA rowsToDuplicate,X
+ BEQ dcol2
  CLC
  ADC toAddr+1
  STA toAddr+1
  JSR CopyToCharacter
  LDA toAddr+1
  SEC
- SBC L3A40,X
+ SBC rowsToDuplicate,X
  STA toAddr+1
 
-.C979E
+.dcol2
 
  LDA fromAddr
  CLC
@@ -39461,13 +39517,13 @@
  STA fromAddr+1
  INX
  CPX #$19
- BCC C97B2
+ BCC dcol3
  LDX #0
 
-.C97B2
+.dcol3
 
  DEC L0098
- BNE C9777
+ BNE dcol1
  RTS
 
 ; ******************************************************************************
@@ -39476,38 +39532,55 @@
 ;       Type: Subroutine
 ;   Category: Screen buffer
 ;    Summary: Update the player's scrolling landscape view by copying an 8-pixel
-;             high character row from the screen buffer into screen memory
+;             high character row from the screen buffer into character memory
 ;
 ; ******************************************************************************
 
 .ShowBufferRow
 
- LDA xL0096             ; ???
+ LDA xCharacterOffset   ; Set xByteOffset(1 0) = xCharacterOffset * 8
  ASL A
  ASL A
  ASL A
- STA L0092
+ STA xByteOffset
  LDA #0
  ROL A
- STA L0092+1
- LDX yL0097
- LDY #0
- LDA rowToCharAddrLo,X
- CLC
- ADC L0092
- STA toAddr
- LDA rowToCharAddrHi,X
- ADC L0092+1
+ STA xByteOffset+1
+
+ LDX yCharacterOffset   ; Set X = yCharacterOffset
+
+ LDY #0                 ; Set Y = 0 so the calls to CopyToCharacters and
+                        ; CopyTo2Characters start by copying from fromAddr(1 0)
+
+ LDA rowToCharAddrLo,X  ; Set toAddr(1 0) = rowToCharAddr(Hi Lo) + xByteOffset(1 0)
+ CLC                    ;
+ ADC xByteOffset              ; Where rowToCharAddr(Hi Lo) is the address of the row
+ STA toAddr             ; with the character sets that corresponds to the screen
+ LDA rowToCharAddrHi,X  ; buffer character row in X (i.e. yCharacterOffset)
+ ADC xByteOffset+1
  STA toAddr+1
- LDA L3A40,X
- BNE C97F9
- LDA #$28
+
+ LDA rowsToDuplicate,X  ; Set A to the value from the rowsToDuplicate table for
+                        ; character row X (i.e. yCharacterOffset)
+
+ BNE drow2              ; If A is non-zero then we need to duplicate this row in
+                        ; the character set to enable a smooth switch between
+                        ; character sets at the raster interrupt, so jump to
+                        ; drow2 to copy the bitmap data into two places in the
+                        ; character set
+
+ LDA #40                ; Set X = 40 - xCharacterOffset
  SEC
- SBC xL0096
+ SBC xCharacterOffset
  TAX
- JSR CopyToCharacters
- LDX xL0096
- BEQ return_40
+
+ JSR CopyToCharacters   ; Copy X character blocks from the screen bitmap in
+                        ; fromAddr(1 0) into the character definitions in
+                        ; toAddr(1 0), starting from the offset in Y
+
+ LDX xCharacterOffset   ; ???
+ BEQ drow1
+
  LDA toAddr
  SEC
  SBC #$40
@@ -39515,27 +39588,37 @@
  LDA toAddr+1
  SBC #1
  STA toAddr+1
- JSR CopyToCharacters
 
-.return_40
+ JSR CopyToCharacters   ; Copy X character blocks from the screen bitmap in
+                        ; fromAddr(1 0) into the character definitions in
+                        ; toAddr(1 0), starting from the offset in Y
 
- RTS
+.drow1
 
-.C97F9
+ RTS                    ; Return from the subroutine
 
- STA L982B
- CLC
+.drow2
+
+ STA duplicateOffset    ; Store the non-zero offset from the rowsToDuplicate
+                        ; table in duplicateOffset so we can retrieve it below
+
+ CLC                    ; ???
  ADC toAddr+1
  STA toAddr2+1
  LDA toAddr
  STA toAddr2
  LDA #$28
  SEC
- SBC xL0096
+ SBC xCharacterOffset
  TAX
- JSR CopyTo2Characters
- LDX xL0096
- BEQ return_41
+
+ JSR CopyTo2Characters  ; Copy X character blocks from the screen bitmap in
+                        ; fromAddr(1 0) into the character definitions in
+                        ; toAddr(1 0) and toAddr2(1 0), starting from the offset
+                        ; in Y
+
+ LDX xCharacterOffset
+ BEQ drow3
  LDA toAddr
  SEC
  SBC #$40
@@ -39545,24 +39628,29 @@
  SBC #1
  STA toAddr+1
  CLC
- ADC L982B
+ ADC duplicateOffset
  STA toAddr2+1
- JSR CopyTo2Characters
 
-.return_41
+ JSR CopyTo2Characters  ; Copy X character blocks from the screen bitmap in
+                        ; fromAddr(1 0) into the character definitions in
+                        ; toAddr(1 0) and toAddr2(1 0), starting from the offset
+                        ; in Y
+
+.drow3
 
  RTS
 
 ; ******************************************************************************
 ;
-;       Name: L982B
+;       Name: duplicateOffset
 ;       Type: Variable
 ;   Category: Screen buffer
-;    Summary: ???
+;    Summary: Storage for the the non-zero offset from the rowsToDuplicate table
+;             when duplicating character definitions in a character set
 ;
 ; ******************************************************************************
 
-.L982B
+.duplicateOffset
 
  EQUB 0
 
@@ -39580,7 +39668,7 @@
 ;
 ;   X                   The number of character blocks to copy
 ;
-;   Y                   The offset from fromAddr(1 0) from which to copy the
+;   Y                   The offset into fromAddr(1 0) from which to copy the
 ;                       eight-byte character blocks
 ;
 ;   fromAddr(1 0)       The source address from which we copy the eight-byte
@@ -39596,48 +39684,66 @@
 
 .CopyTo2Characters
 
- LDA (fromAddr),Y       ; ???
- STA (toAddr),Y
+ LDA (fromAddr),Y       ; Copy byte #Y of fromAddr(1 0) to toAddr(1 0) and
+ STA (toAddr),Y         ; toAddr2(1 0)
  STA (toAddr2),Y
- INY
- LDA (fromAddr),Y
- STA (toAddr),Y
- STA (toAddr2),Y
- INY
- LDA (fromAddr),Y
- STA (toAddr),Y
- STA (toAddr2),Y
- INY
- LDA (fromAddr),Y
- STA (toAddr),Y
- STA (toAddr2),Y
- INY
- LDA (fromAddr),Y
- STA (toAddr),Y
- STA (toAddr2),Y
- INY
- LDA (fromAddr),Y
- STA (toAddr),Y
- STA (toAddr2),Y
- INY
- LDA (fromAddr),Y
- STA (toAddr),Y
- STA (toAddr2),Y
- INY
- LDA (fromAddr),Y
- STA (toAddr),Y
- STA (toAddr2),Y
- INY
- BNE C986C
- INC fromAddr+1
- INC toAddr+1
- INC toAddr2+1
 
-.C986C
+ INY                    ; Copy byte #Y+1 of fromAddr(1 0) to toAddr(1 0) and
+ LDA (fromAddr),Y       ; toAddr2(1 0)
+ STA (toAddr),Y
+ STA (toAddr2),Y
 
- DEX
- BNE CopyTo2Characters
- RTS
+ INY                    ; Copy byte #Y+2 of fromAddr(1 0) to toAddr(1 0) and
+ LDA (fromAddr),Y       ; toAddr2(1 0)
+ STA (toAddr),Y
+ STA (toAddr2),Y
+
+ INY                    ; Copy byte #Y+3 of fromAddr(1 0) to toAddr(1 0) and
+ LDA (fromAddr),Y       ; toAddr2(1 0)
+ STA (toAddr),Y
+ STA (toAddr2),Y
+
+ INY                    ; Copy byte #Y+4 of fromAddr(1 0) to toAddr(1 0) and
+ LDA (fromAddr),Y       ; toAddr2(1 0)
+ STA (toAddr),Y
+ STA (toAddr2),Y
+
+ INY                    ; Copy byte #Y+5 of fromAddr(1 0) to toAddr(1 0) and
+ LDA (fromAddr),Y       ; toAddr2(1 0)
+ STA (toAddr),Y
+ STA (toAddr2),Y
+
+ INY                    ; Copy byte #Y+6 of fromAddr(1 0) to toAddr(1 0) and
+ LDA (fromAddr),Y       ; toAddr2(1 0)
+ STA (toAddr),Y
+ STA (toAddr2),Y
+
+ INY                    ; Copy byte #Y+7 of fromAddr(1 0) to toAddr(1 0) and
+ LDA (fromAddr),Y       ; toAddr2(1 0)
+ STA (toAddr),Y
+ STA (toAddr2),Y
+
+ INY                    ; Increment Y to point to byte #Y+7 of fromAddr(1 0),
+                        ; which is the address of the next character block after
+                        ; the one we just copied
+
+ BNE copt1              ; If Y is non-zero then skip the next three instructions
+
+ INC fromAddr+1         ; We just incremented Y to zero, which means we have
+ INC toAddr+1           ; copied a whole page of bytes (as we start the copying
+ INC toAddr2+1          ; process in ShowBufferRow with Y = 0), so increment the
+                        ; high bytes of fromAddr(1 0), toAddr(1 0) and
+                        ; toAddr2(1 0) to point to the next page in memory
+
+.copt1
+
+ DEX                    ; Decrement the number of character blocks we want to
+                        ; copy in X
+
+ BNE CopyTo2Characters  ; Loop back to copy another character block until we
+                        ; have copied X of them
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
@@ -39653,7 +39759,7 @@
 ;
 ;   X                   The number of character blocks to copy
 ;
-;   Y                   The offset from fromAddr(1 0) from which to copy the
+;   Y                   The offset into fromAddr(1 0) from which to copy the
 ;                       eight-byte character blocks
 ;
 ;   fromAddr(1 0)       The source address from which we copy the eight-byte
@@ -39666,39 +39772,58 @@
 
 .CopyToCharacters
 
- LDA (fromAddr),Y       ; ???
+ LDA (fromAddr),Y       ; Copy byte #Y of fromAddr(1 0) to toAddr(1 0)
  STA (toAddr),Y
- INY
- LDA (fromAddr),Y
- STA (toAddr),Y
- INY
- LDA (fromAddr),Y
- STA (toAddr),Y
- INY
- LDA (fromAddr),Y
- STA (toAddr),Y
- INY
- LDA (fromAddr),Y
- STA (toAddr),Y
- INY
- LDA (fromAddr),Y
- STA (toAddr),Y
- INY
- LDA (fromAddr),Y
- STA (toAddr),Y
- INY
- LDA (fromAddr),Y
- STA (toAddr),Y
- INY
- BNE C989E
- INC fromAddr+1
- INC toAddr+1
 
-.C989E
+ INY                    ; Copy byte #Y+1 of fromAddr(1 0) to toAddr(1 0)
+ LDA (fromAddr),Y
+ STA (toAddr),Y
 
- DEX
- BNE CopyToCharacters
- RTS
+ INY                    ; Copy byte #Y+2 of fromAddr(1 0) to toAddr(1 0)
+ LDA (fromAddr),Y
+ STA (toAddr),Y
+
+ INY                    ; Copy byte #Y+3 of fromAddr(1 0) to toAddr(1 0)
+ LDA (fromAddr),Y
+ STA (toAddr),Y
+
+ INY                    ; Copy byte #Y+4 of fromAddr(1 0) to toAddr(1 0)
+ LDA (fromAddr),Y
+ STA (toAddr),Y
+
+ INY                    ; Copy byte #Y+5 of fromAddr(1 0) to toAddr(1 0)
+ LDA (fromAddr),Y
+ STA (toAddr),Y
+
+ INY                    ; Copy byte #Y+6 of fromAddr(1 0) to toAddr(1 0)
+ LDA (fromAddr),Y
+ STA (toAddr),Y
+
+ INY                    ; Copy byte #Y+7 of fromAddr(1 0) to toAddr(1 0)
+ LDA (fromAddr),Y
+ STA (toAddr),Y
+
+ INY                    ; Increment Y to point to byte #Y+7 of fromAddr(1 0),
+                        ; which is the address of the next character block after
+                        ; the one we just copied
+
+ BNE copy1              ; If Y is non-zero then skip the next two instructions
+
+ INC fromAddr+1         ; We just incremented Y to zero, which means we have
+ INC toAddr+1           ; copied a whole page of bytes (as we start the copying
+                        ; process in ShowBufferRow with Y = 0), so increment the
+                        ; high bytes of fromAddr(1 0) and toAddr(1 0) to point
+                        ; to the next page in memory
+
+.copy1
+
+ DEX                    ; Decrement the number of character blocks we want to
+                        ; copy in X
+
+ BNE CopyToCharacters   ; Loop back to copy another character block until we
+                        ; have copied X of them
+
+ RTS                    ; Return from the subroutine
 
 ; ******************************************************************************
 ;
@@ -39766,9 +39891,9 @@
 
 .ShowNewLandscape
 
- LDA #0                 ; Zero xL0096 and yL0097 ???
- STA xL0096
- STA yL0097
+ LDA #0                 ; Zero xCharacterOffset and yCharacterOffset ???
+ STA xCharacterOffset
+ STA yCharacterOffset
 
  STA xScreenOffset      ; Zero the screen offsets to reset the scrolling
  STA yScreenOffset      ; position of the main game screen so the top-left
@@ -39789,14 +39914,14 @@
 
  JSR DrawSights         ; Draw the sights on the screen
 
-.loop_C98E7
+.snew1
 
- LDA #25                ; Set X = yL0097 + 25
+ LDA #25                ; Set X = yCharacterOffset + 25
  CLC
- ADC yL0097
+ ADC yCharacterOffset
  TAX
 
- LDA screenRowAddrLo,X
+ LDA screenRowAddrLo,X  ; ???
  STA fromAddr
  LDA screenRowAddrHi,X
  STA fromAddr+1
@@ -39804,24 +39929,55 @@
  JSR ShowBufferRow      ; Call ShowBufferRow to copy the contents of the screen
                         ; buffer into screen memory
 
- INC yL0097
+ INC yCharacterOffset   ; ???
 
- LDX yL0097
+ LDX yCharacterOffset
  CPX #25
- BNE loop_C98E7
+ BNE snew1
 
- LDX #79
+                        ; We now copy the character definitions for the energy
+                        ; icon and scanner row at the top of the screen from the
+                        ; multicolour chararacter definitions at iconData into
+                        ; the character sets
+                        ;
+                        ; We copy the icon character definitions into characters
+                        ; 240 to 249 in all five character sets, as any of the
+                        ; character sets can end being used to draw the top part
+                        ; of the screen
+                        ;
+                        ; We can therefore display the energy icon and scanner
+                        ; row using a combination of characters 240 to 249, and
+                        ; it will display correctly irrespective of how far the
+                        ; screen has been scrolled
 
-.loop_C9904
+ LDX #79                ; We need to copy ten character definitions with eight
+                        ; bytes per definition, so set a byte counter in X to
+                        ; to copy 80 bytes
 
- LDA iconData,X
- STA characterSet4+240*8,X      ; Character 240 definition in character set 4
- STA characterSet3+240*8,X      ; Character 240 definition in character set 3
- STA characterSet2+240*8,X      ; Character 240 definition in character set 2
- STA characterSet1+240*8,X      ; Character 240 definition in character set 1
- STA characterSet0+240*8,X      ; Character 240 definition in character set 0
- DEX
- BPL loop_C9904
+.snew2
+
+ LDA iconData,X         ; Set A to the X-th byte of iconData, which is where the
+                        ; character definitions for the icons live
+
+ STA characterSet4+240*8,X  ; Set the X-th byte of the character definition in
+                            ; character set 4 to the byte in A
+
+ STA characterSet3+240*8,X  ; Set the X-th byte of the character definition in
+                            ; character set 3 to the byte in A
+
+ STA characterSet2+240*8,X  ; Set the X-th byte of the character definition in
+                            ; character set 2 to the byte in A
+
+ STA characterSet1+240*8,X  ; Set the X-th byte of the character definition in
+                            ; character set 1 to the byte in A
+
+ STA characterSet0+240*8,X  ; Set the X-th byte of the character definition in
+                            ; character set 0 to the byte in A
+
+ DEX                    ; Decrement the byte counter
+
+ BPL snew2              ; Loop back until we have defined characters 240 to 249
+                        ; in all five character sets
 
  JSR RemoveSights       ; Remove the sights from the screen
 
@@ -45672,8 +45828,8 @@
 ;       Name: iconData
 ;       Type: Variable
 ;   Category: Graphics
-;    Summary: Screen mode 5 bitmap data for the ten icons that make up the
-;             energy icon and scanner row at the top of the screen
+;    Summary: Multicolour chararacter definitions for the ten icons that make up
+;             the energy icon and scanner row at the top of the screen
 ;  Deep dive: The energy icons
 ;             The scanner
 ;
