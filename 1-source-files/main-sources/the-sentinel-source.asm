@@ -1524,7 +1524,10 @@
 
  SKIP 2                 ; The offset into each character set caused by the
                         ; current amount of scrolling, in terms of bytes in
-                        ; the x-axis, i.e. character columns * 8
+                        ; the x-axis, i.e. xByteOffset = xCharacterOffset * 8
+                        ;
+                        ; This is calculated from the value of xCharacterOffset
+                        ; in the ShowBufferColumn and ShowBufferRow routines
 
 .xScreenOffset
 
@@ -1548,15 +1551,31 @@
 
 .xCharacterOffset
 
- SKIP 1                 ; The offset into each character set caused by the
-                        ; current amount of scrolling, in terms of characters in
-                        ; the x-axis, i.e. character columns
+ SKIP 1                 ; The offset within screen memory of the first character
+                        ; from each character set, which changes depending on
+                        ; the amount of scrolling
+                        ;
+                        ; This is given in terms of characters in the x-axis,
+                        ; i.e. character columns, relative to the start of each
+                        ; screen strip (so that's relative to the starting point
+                        ; for a new landscape view)
+                        ;
+                        ; This is calculated from the value of xScreenOffset in
+                        ; the UpdateScreenOffset routine
 
 .yCharacterOffset
 
- SKIP 1                 ; The offset into each character set caused by the
-                        ; current amount of scrolling, in terms of characters in
-                        ; the y-axis, i.e. character rows
+ SKIP 1                 ; The offset within screen memory of the first character
+                        ; from each character set, which changes depending on
+                        ; the amount of scrolling
+                        ;
+                        ; This is given in terms of characters in the y-axis,
+                        ; i.e. character rows, relative to the start of each
+                        ; screen strip (so that's relative to the starting point
+                        ; for a new landscape view)
+                        ;
+                        ; This is calculated from the value of yScreenOffset in
+                        ; the UpdateScreenOffset routine
 
 .L0098
 
@@ -3009,10 +3028,10 @@
                         ; need to scroll in the player's scrolling landscape
                         ; view when the player pans
                         ;
-                        ; Scrolling is implemented in the interrupt handler one
+                        ; Scrolling is implemented in the main game loop one
                         ; column or row at a time, scrolling one character block
-                        ; width or height at each step via the ScrollPlayerView
-                        ; routine
+                        ; width or height at each step via the
+                        ; UpdateScreenOffset and ScrollCharacters routines
                         ;
                         ; This counter keeps track of each step, decrementing
                         ; after each column or row is scrolled, so we only
@@ -29388,7 +29407,7 @@
  BPL game12             ; to do a scroll of the landscape view, so jump to
                         ; game12 to skip the following
 
- JSR ScrollPlayerView   ; ???
+ JSR UpdateScreenOffset ; ???
 
  JSR ScrollCharacters   ; ???
 
@@ -33745,7 +33764,8 @@
  PHA                    ; call to OSBYTE
 
  LDA #126               ; Call OSBYTE with A = 126 to acknowledge the ESCAPE
- JSR OSBYTE             ; condition
+ JSR OSBYTE             ; condition (this has no effect as the HandleOSBYTE
+                        ; routine does nothing when A = 126)
 
  PLA                    ; Retrieve Y from the stack
  TAY
@@ -34105,8 +34125,8 @@
 
                         ; We now set (ditherStore A) to the address of a random
                         ; row in the screen buffer, as an offset from the first
-                        ; screen row buffer at screenBufferRow0, using bits 0 to
-                        ; 4 of the random number in ditherRandom
+                        ; screen buffer at screenBufferRow0, using bits 0 to 4
+                        ; of the random number in ditherRandom
 
  LDA ditherRandom       ; Set ditherStore to bits 0 to 4 of our random number,
  AND #%00011111         ; so that's a number in the range 0 to $1F
@@ -36072,6 +36092,19 @@
 
 .L8CE7
 
+ SKIP 0
+
+; ******************************************************************************
+;
+;       Name: keyToScan
+;       Type: Variable
+;   Category: Text
+;    Summary: The key we are currently scanning for in the OSRDCH routine
+;
+; ******************************************************************************
+
+.keyToScan
+
  EQUB 0
 
 ; ******************************************************************************
@@ -36145,29 +36178,62 @@
 
 ; ******************************************************************************
 ;
-;       Name: L8CEF
+;       Name: lowerCaseMask
 ;       Type: Variable
 ;   Category: Text
 ;    Summary: ???
 ;
 ; ******************************************************************************
 
-.L8CEF
+.lowerCaseMask
 
  EQUB 0
 
 ; ******************************************************************************
 ;
-;       Name: L8CF0
+;       Name: previousKeyPress
 ;       Type: Variable
 ;   Category: Text
-;    Summary: ???
+;    Summary: The key number of the key that was pressed and returned by the
+;             previous call to OSRDCH
 ;
 ; ******************************************************************************
 
-.L8CF0
+.previousKeyPress
 
- EQUB 0, 0, 2, 5, 7, 6, 4, 3, 1
+ EQUB 0
+
+; ******************************************************************************
+;
+;       Name: bbcColourToC64
+;       Type: Variable
+;   Category: Text
+;    Summary: A table to convert BBC Micro logical colour numbers into colour
+;             numbers on the Commodore 64
+;
+; ------------------------------------------------------------------------------
+;
+; This table is not used.
+;
+; ******************************************************************************
+
+.bbcColourToC64
+
+ EQUB 0                 ; Black is 0 on BBC Micro, 0 on Commodore 64
+
+ EQUB 2                 ; Red is 1 on BBC Micro, 2 on Commodore 64
+
+ EQUB 5                 ; Green is 3 on BBC Micro, 5 on Commodore 64
+
+ EQUB 7                 ; Yellow is 4 on BBC Micro, 7 on Commodore 64
+
+ EQUB 6                 ; Blue is 5 on BBC Micro, 6 on Commodore 64
+
+ EQUB 4                 ; Purple/magenta is 6 on BBC Micro, 4 on Commodore 64
+
+ EQUB 3                 ; Cyan is 7 on BBC Micro, 3 on Commodore 64
+
+ EQUB 1                 ; White is 8 on BBC Micro, 1 on Commodore 64
 
 ; ******************************************************************************
 ;
@@ -36207,6 +36273,9 @@
 ;                         * 0 if the key is not being pressed
 ;
 ;                         * $FF if the key is being pressed
+;
+;   N flag              The N flag is set if the key is being pressed (so a BMI
+;                       branch will be taken)
 ;
 ; ******************************************************************************
 
@@ -36321,6 +36390,15 @@
 ;    Summary: Implement the BBC Micro operating system's OSRDCH call to read a
 ;             character
 ;
+; ------------------------------------------------------------------------------
+;
+; Returns:
+;
+;   A                   The ASCII code of the read character
+;
+;   C flag              The C flag is clear to indicate that a key press has
+;                       been read
+;
 ; ******************************************************************************
 
 .HandleOSRDCH
@@ -36331,53 +36409,96 @@
  STY yStoreOS           ; Store Y in yStoreOS so it can be preserved across
                         ; calls to OSRDCH
 
-.loop_C8D32
+.rdch1
 
- LDX L8CF0              ; ???
- JSR ScanForSpecificKey
- BMI loop_C8D32
+ LDX previousKeyPress   ; Set X to the key number of the key that was pressed
+                        ; and returned by the previous call to OSRDCH
 
-.C8D3A
+ JSR ScanForSpecificKey ; Scan the keyboard for the key in X, returning $FF in X
+                        ; and setting the N flag if the key is being pressed
 
- LDA #0
- STA L8CEF
- LDX #$39
- JSR ScanForSpecificKey
- BMI C8D52
- LDX #$26
- JSR ScanForSpecificKey
- BMI C8D52
- LDA #$40
- STA L8CEF
+ BMI rdch1              ; The N flag will be set if the same key is still being
+                        ; pressed, so loop back to rdch1 to wait until the key
+                        ; is released
 
-.C8D52
+.rdch2
 
- LDX #$3F
+ LDA #0                 ; Set lowerCaseMask to all clear bits, so by default we
+ STA lowerCaseMask      ; leave the input as an upper case character
 
-.loop_C8D54
+ LDX #7 << 3 + 1        ; Set X to the key number for column 1, row 7, which is
+                        ; the left SHIFT key
 
- STX L8CE7
- CPX #$39
- BEQ C8D64
- CPX #$26
- BEQ C8D64
- JSR ScanForSpecificKey
- BMI C8D6C
+ JSR ScanForSpecificKey ; If the left SHIFT key is being held down, jump to
+ BMI rdch3              ; rdch3 to leave lowerCaseMask at zero for reading
+                        ; capital letters
 
-.C8D64
+ LDX #4 << 3 + 6        ; Set X to the key number for column 6, row 4, which is
+                        ; the right SHIFT key
 
- LDX L8CE7
- DEX
- BPL loop_C8D54
- BMI C8D3A
+ JSR ScanForSpecificKey ; If the right SHIFT key is being held down, jump to
+ BMI rdch3              ; rdch3 to leave lowerCaseMask at zero for reading
+                        ; capital letters
 
-.C8D6C
+                        ; If we get here then neither SHIFT key is being held
+                        ; down
 
- LDA L8CE7
- STA L8CF0
- ORA L8CEF
- TAX
- LDA L8FB3,X
+ LDA #%01000000         ; Set bit 6 of lowerCaseMask so we can apply this to the
+ STA lowerCaseMask      ; key number we read to convert it into lower case
+
+.rdch3
+
+ LDX #7 << 3 + 7        ; We now work through the whole keyboard, testing for
+                        ; key presses
+                        ;
+                        ; We start from column 7, row 7 and work down to column
+                        ; 0, row 0, working through each column and then each
+                        ; row, so set a counter in X to work through the key
+                        ; numbers
+
+.rdch4
+
+ STX keyToScan          ; Set keyToScan to the key we want to scan for, which is
+                        ; in X
+
+ CPX #7 << 3 + 1        ; If X is the key number for the left SHIFT key, jump to
+ BEQ rdch5              ; rdch5 to move on to the next key as pressing SHIFT
+                        ; does not return a result from OSRDCH
+
+ CPX #4 << 3 + 6        ; If X is the key number for the right SHIFT key, jump
+ BEQ rdch5              ; to rdch5 to move on to the next key as pressing SHIFT
+                        ; does not return a result from OSRDCH
+
+ JSR ScanForSpecificKey ; If the key in X is being pressed, jump to rdch6 to
+ BMI rdch6              ; process this key press and return from the subroutine
+
+.rdch5
+
+ LDX keyToScan          ; Set X to the next key to scan for, by decrementing the
+ DEX                    ; key number
+
+ BPL rdch4              ; Loop back until we have checked the entire keyboard
+
+ BMI rdch2              ; If we get here then no key is being pressed, so loop
+                        ; back to rdch2 to do another scan (this BMI is
+                        ; effectively a JMP as we just passed through a BPL)
+
+.rdch6
+
+ LDA keyToScan          ; If we get here then a key has been pressed, so set A
+                        ; to the key number
+
+ STA previousKeyPress   ; Store the key number in previousKeyPress to we can
+                        ; check to make sure it has been released in the next
+                        ; call to OSRDCH
+
+ ORA lowerCaseMask      ; Apply bit 4 from lowerCaseMask, so this will set bit 6
+                        ; of the key number if SHIFT is not being held down, to
+                        ; produce a lower case letter from the following lookup
+
+ TAX                    ; Set A to the entry from the keyNumberToASCII table for
+ LDA keyNumberToASCII,X ; this key number, which will return the ASCII character
+                        ; of the key being pressed
 
  LDX xStoreOS           ; Restore the value of X from xStoreOS that we
                         ; stored at the start of the routine, so that it's
@@ -36387,7 +36508,7 @@
                         ; stored at the start of the routine, so that it's
                         ; preserved
 
- CLC                    ; Clear the C flag to indicate that a valud character
+ CLC                    ; Clear the C flag to indicate that a valid character
                         ; has been read
 
  RTS                    ; Return from the subroutine
@@ -37043,7 +37164,8 @@
  BEQ HandleOSBYTE21     ; OSBYTE 21 command (flush sound buffer X)
 
                         ; Only OSBYTEs 21 and 129 are implemented; all others
-                        ; are ignored
+                        ; are ignored (e.g. the call to OSBYTE 126 has no effect
+                        ; in the ReadCharacter routine)
 
  RTS                    ; Return from the subroutine
 
@@ -37188,31 +37310,35 @@
 
 ; ******************************************************************************
 ;
-;       Name: L8FB3
+;       Name: keyNumberToASCII
 ;       Type: Variable
 ;   Category: Keyboard
-;    Summary: ???
+;    Summary: A table for converting keyboard matrix numbers into upper case or
+;             lower case ASCII characters
 ;
 ; ******************************************************************************
 
-.L8FB3
+.keyNumberToASCII
 
- EQUB $7F, $33, $35, $37, $39, $2B, $5C, $31
- EQUB $0D, $57, $52, $59, $49, $50, $2A, $00
- EQUB $00, $41, $44, $47, $4A, $4C, $3B, $00
- EQUB $00, $34, $36, $38, $30, $2D, $1E, $32
- EQUB $00, $5A, $43, $42, $4D, $2E, $10, $20
- EQUB $00, $53, $46, $48, $4B, $3A, $3D, $00
- EQUB $00, $45, $54, $55, $4F, $40, $5E, $51
- EQUB $00, $10, $58, $56, $4E, $2C, $2F, $00
- EQUB $7F, $33, $35, $37, $39, $2B, $5C, $31
- EQUB $0D, $77, $72, $79, $69, $70, $2A, $00
- EQUB $00, $61, $64, $67, $6A, $6C, $3B, $00
- EQUB $00, $34, $36, $38, $30, $2D, $1E, $32
- EQUB $00, $7A, $63, $62, $6D, $2E, $00, $20
- EQUB $00, $73, $66, $68, $6B, $3A, $3D, $00
- EQUB $00, $65, $74, $75, $6F, $40, $5E, $71
- EQUB $00, $00, $78, $76, $6E, $2C, $3F, $00
+ EQUB $7F, "3579+\1"        \ Row 0 ($7F is INSERT/DELETE)
+ EQUB $0D, "WRYIP*", 0      ; Row 1 ($0D is RETURN, 0 is left arrow)
+ EQUB 0, "ADGJL;", 0        ; Row 2 (0 is cursor left/right, 0 is CTRL)
+ EQUB 0, "4680-", $1E, "2"  ; Row 3 (0 is F7, $1E is CLR/HOME)
+ EQUB 0, "ZCBM.", $10, " "  ; Row 4 (0 is F1, $10 is right SHIFT)
+ EQUB 0, "SFHK:=", 0        ; Row 5 (0 is F3, 0 is C=)
+ EQUB 0, "ETUO@^Q"          ; Row 6 (0 is F5)
+ EQUB 0, $10, "XVN,/", 0    ; Row 7 (0 is cursor up/down, $10 is right SHIFT,
+                            ;        0 is RUN/STOP)
+
+ EQUB $7F, "3579+\1"        \ Row 0 ($7F is INSERT/DELETE)
+ EQUB $0D, "wryip*", 0      ; Row 1 ($0D is RETURN, 0 is left arrow)
+ EQUB 0, "adgjl;", 0        ; Row 2 (0 is cursor left/right, 0 is CTRL)
+ EQUB 0, "4680-", $1E, "2"  ; Row 3 (0 is F7, $1E is CLR/HOME)
+ EQUB 0, "zcbm.", 0, " "    ; Row 4 (0 is F1, 0 is right SHIFT)
+ EQUB 0, "sfhk:=", 0        ; Row 5 (0 is F3, 0 is C=)
+ EQUB 0, "etuo@^q"          ; Row 6 (0 is F5)
+ EQUB 0, 0, "xvn,?", 0      ; Row 7 (0 is cursor up/down, 0 is right SHIFT,
+                            ;        0 is RUN/STOP)
 
 ; ******************************************************************************
 ;
@@ -39267,7 +39393,7 @@
 
 .L96BA
 
- EQUB $F8, 8, 8, $F8
+ EQUB -8, 8, 8, -8
 
 ; ******************************************************************************
 ;
@@ -39280,11 +39406,11 @@
 
 .L96BE
 
- EQUB $FF, 0
+ EQUB -1, 0
 
 ; ******************************************************************************
 ;
-;       Name: ScrollPlayerView
+;       Name: UpdateScreenOffset
 ;       Type: Subroutine
 ;   Category: Graphics
 ;    Summary: Configure scrolling of the screen to implement the player's
@@ -39292,7 +39418,7 @@
 ;
 ; ******************************************************************************
 
-.ScrollPlayerView
+.UpdateScreenOffset
 
  LDY lastPanKeyPressed  ; ???
  CPY #2
@@ -39891,14 +40017,11 @@
 
 .ShowNewLandscape
 
- LDA #0                 ; Zero xCharacterOffset and yCharacterOffset ???
- STA xCharacterOffset
- STA yCharacterOffset
-
- STA xScreenOffset      ; Zero the screen offsets to reset the scrolling
- STA yScreenOffset      ; position of the main game screen so the top-left
-                        ; corner of screen memory matches the first character
-                        ; definition in character memory
+ LDA #0                 ; Zero the screen offsets and character set offsets to
+ STA xCharacterOffset   ; reset the scrolling position of the main game screen
+ STA yCharacterOffset   ; so the top-left corner of screen memory matches the
+ STA xScreenOffset      ; first character definition in character memory and
+ STA yScreenOffset      ; the character sets align with the screen strips
 
  JSR SetupRasterLines   ; Calculate the raster interrupt lines for switching
                         ; between the five character sets
@@ -39912,7 +40035,17 @@
  JSR InitialiseSights   ; Initialise the variables used to manage the sights, so
                         ; the sights appear in the middle of the screen
 
- JSR DrawSights         ; Draw the sights on the screen
+ JSR DrawSights         ; Draw the sights on the screen (though they won't be
+                        ; visible against the blue background)
+
+                        ; We now draw the game screen by copying the screen
+                        ; bitmap from the 25 screen buffers (one for each
+                        ; character row) into the character definitions in the
+                        ; five character sets in character memory
+                        ;
+                        ; In the following loop, yCharacterOffset counts through
+                        ; the character rows and corresponding screen buffers,
+                        ; from 0 to 25
 
 .snew1
 
@@ -39921,18 +40054,19 @@
  ADC yCharacterOffset
  TAX
 
- LDA screenRowAddrLo,X  ; ???
- STA fromAddr
- LDA screenRowAddrHi,X
+ LDA bufferRowAddrLo-25,X   ; Set fromAddr(1 0) to the address of the screen row
+ STA fromAddr               ; buffer whose number is yCharacterOffset
+ LDA bufferRowAddrHi-25,X
  STA fromAddr+1
 
  JSR ShowBufferRow      ; Call ShowBufferRow to copy the contents of the screen
-                        ; buffer into screen memory
+                        ; row buffer into the corresponding character set in
+                        ; character memory
 
- INC yCharacterOffset   ; ???
+ INC yCharacterOffset   ; Increment yCharacterOffset to move on to the next row
 
- LDX yCharacterOffset
- CPX #25
+ LDX yCharacterOffset   ; Loop back until we have copied all 25 screen buffers
+ CPX #25                ; into character memory
  BNE snew1
 
                         ; We now copy the character definitions for the energy
