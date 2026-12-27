@@ -3405,8 +3405,8 @@
 .panUpStartChar
 
  SKIP 1                 ; The character number to use as the new starting point
-                        ; in the next call to the ScrollCharacters routine, if
-                        ; we are panning up
+                        ; in the next call to the ScrollCharacters routine, for
+                        ; when we are panning up
 
 ; ******************************************************************************
 ;
@@ -36185,7 +36185,8 @@
 ;       Name: lowerCaseMask
 ;       Type: Variable
 ;   Category: Text
-;    Summary: ???
+;    Summary: A mask to apply to a key number to convert it into the index for
+;             the lower case ASCII character in the keyNumberToASCII table
 ;
 ; ******************************************************************************
 
@@ -39399,8 +39400,11 @@
 .sightsDeltaLo
 
  EQUB LO(-8)            ; Direction 0 = -8 (pan right, scroll left)
+
  EQUB LO(8)             ; Direction 1 =  8 (pan left, scroll right)
+
  EQUB LO(8)             ; Direction 2 =  8 (pan up, scroll down)
+
  EQUB LO(-8)            ; Direction 3 = -8 (pan down, scroll up)
 
 ; ******************************************************************************
@@ -39416,6 +39420,7 @@
 .sightsDeltaHi
 
  EQUB HI(-8)            ; Direction 0 = -8 (pan right, scroll left)
+
  EQUB HI(8)             ; Direction 1 =  8 (pan left, scroll right)
 
 ; ******************************************************************************
@@ -40498,8 +40503,11 @@
 .characterDelta
 
  EQUB 39                ; Direction 0 = 39 (pan right, scroll left)
+
  EQUB 0                 ; Direction 1 =  0 (pan left, scroll right)
+
  EQUB 0                 ; Direction 2 =  0 (pan up, scroll down)
+
  EQUB 23                ; Direction 3 = 23 (pan down, scroll up)
 
 ; ******************************************************************************
@@ -40515,8 +40523,11 @@
 .screenDelta
 
  EQUB 1                 ; Direction 0 =  1 (pan right, scroll left)
+
  EQUB -1                ; Direction 1 = -1 (pan left, scroll right)
+
  EQUB -1                ; Direction 2 = -1 (pan up, scroll down)
+
  EQUB 1                 ; Direction 3 =  1 (pan down, scroll up)
 
 ; ******************************************************************************
@@ -40533,8 +40544,11 @@
 .scrollScreenLo
 
  EQUB LO(+8)            ; Direction 0 = +8 (pan right, scroll left)
+
  EQUB LO(-8)            ; Direction 1 = -8 (pan left, scroll right)
+
  EQUB LO(-320)          ; Direction 2 = -320 (pan up, scroll down)
+
  EQUB LO(+320)          ; Direction 3 = +320 (pan down, scroll up)
 
 ; ******************************************************************************
@@ -40551,8 +40565,11 @@
 .scrollScreenHi
 
  EQUB HI(+8)            ; Direction 0 = +8 (pan right, scroll left)
+
  EQUB HI(-8)            ; Direction 1 = -8 (pan left, scroll right)
+
  EQUB HI(-320)          ; Direction 2 = -320 (pan up, scroll down)
+
  EQUB HI(+320)          ; Direction 3 = +320 (pan down, scroll up)
 
 ; ******************************************************************************
@@ -46824,30 +46841,35 @@
 
 ; ******************************************************************************
 ;
-;       Name: bccOffset
+;       Name: branchOffset
 ;       Type: Variable
 ;   Category: Graphics
-;    Summary: ???
+;    Summary: The offset with which to modify the BCC instructions that fetch
+;             the starting numbers for the scrolling process in ScrollCharacters
 ;
 ; ******************************************************************************
 
-.bccOffset
+.branchOffset
 
  EQUB char3 - char2 - 2 ; Direction 0 = BCC char3 (pan right, scroll left)
+
  EQUB char4 - char2 - 2 ; Direction 1 = BCC char4 (pan left, scroll right)
+
  EQUB char6 - char2 - 2 ; Direction 2 = BCC char6 (pan up, scroll down)
+
  EQUB char5 - char2 - 2 ; Direction 3 = BCC char5 (pan down, scroll up)
 
 ; ******************************************************************************
 ;
-;       Name: LB004
+;       Name: startOffset
 ;       Type: Variable
 ;   Category: Graphics
-;    Summary: ???
+;    Summary: The offset within each character row in screen memory where the
+;             character numbering restarts and wraps around, multiplied by 5
 ;
 ; ******************************************************************************
 
-.LB004
+.startOffset
 
  EQUB 0
 
@@ -46906,10 +46928,17 @@
                         ;
                         ;   * X = 200 when xScreenOffset is 0
                         ;
+                        ; In other words, X is the offset within each character
+                        ; row in screen memory where the character numbering
+                        ; character numbering restarts and wraps around,
+                        ; multiplied by 5
+                        ;
                         ; We use this to modify the code below to implement a
-                        ; two-stage fill for each character set
+                        ; two-stage fill for each character row
 
- STX LB004              ; Store the result in LB004 so we can retrieve it later
+ STX startOffset        ; Store the result in startOffset so we can retrieve it
+                        ; at the end of the routine so we can revert the code
+                        ; modifications we are about to make
 
  CPX #200               ; If X >= 200 then jump to char1 to skip the following
  BCS char1              ; code modifications, as we know xScreenOffset is 0 and
@@ -47016,10 +47045,17 @@
                         ;
                         ;   * 3 = pan down
 
- LDA bccOffset,Y        ; Set A to the value from the bccOffset table for the
+ LDA branchOffset,Y     ; Set A to the value from the branchOffset table for the
                         ; scroll direction in Y, which we use to modify the
                         ; destinations of the BCC instructions at char2, char10,
-                        ; char18, char26 and char34
+                        ; char18, char26 and char34, so that they jump to the
+                        ; correct code for fetching the starting numbers for the
+                        ; newly scrolled character numbers in each character row
+                        ;
+                        ; The same offset can be used to modify all five BCC
+                        ; instructions as the structure of the code is identical
+                        ; for each screen strip, and therefore so are the branch
+                        ; offsets (as they are relative to the BCC instruction)
 
  STA char2+1            ; Modify the BCC instruction at char2
 
@@ -47030,6 +47066,11 @@
  STA char26+1           ; Modify the BCC instruction at char26
 
  STA char34+1           ; Modify the BCC instruction at char34
+
+                        ; Now that we have prepared the code, we start the
+                        ; process of filling each screen strip with character
+                        ; numbers to scroll the screen in the right direction
+                        ; for the pan
 
 ; ******************************************************************************
 ;
@@ -47445,7 +47486,7 @@
  ADC #40                ; So X is now the offset within the screen strip of the
  TAX                    ; next character row
 
- CPX #200               ; If X >= 200 then jump to char17 to move on to the next
+ CPX #200               ; If X >= 200 then jump to part 4 to move on to the next
  BCS char17             ; screen strip, as we have finished filling this one
 
  JMP char10             ; Otherwise loop back to char10 to populate the next row
@@ -47534,24 +47575,39 @@
 
 .char21
 
- LDA screenStrip2+40,X
- JMP char23
+                        ; The instruction at char18 branches here when we are
+                        ; panning down with the screen scrolling up
+
+ LDA screenStrip2+40,X  ; Set A to the character number from the row below
+
+ JMP char23             ; Jump to char23 to store the character number in A in
+                        ; offset X within the character number row we are
+                        ; scrolling
 
 .char22
 
- TYA
- LDY screenStrip2,X
+                        ; The instruction at char18 branches here when we are
+                        ; panning up with the screen scrolling down
+
+ TYA                    ; Set A to the "character above" number that we set
+                        ; when filling the previous strip
+
+ LDY screenStrip2,X     ; Set Y to the character number we are about to replace,
+                        ; which will contain the number we can use for the value
+                        ; of the "character above" in the next screen strip
 
 .char23
 
- STA screenStrip2,X
+ STA screenStrip2,X     ; Set the X-th character number to the new number for
+                        ; this position in the character row, which we just set
+                        ; depending on the scroll direction
 
 .char24
 
- ADC #1
- STA screenStrip2+1,X
- ADC #1
- STA screenStrip2+2,X
+ ADC #1                 ; We now fill the rest of the character row with
+ STA screenStrip2+1,X   ; ascending character numbers, jumping back to the start
+ ADC #1                 ; of the sequence when we reach the ADC #-39 instruction
+ STA screenStrip2+2,X   ; that we modified above
  ADC #1
  STA screenStrip2+3,X
  ADC #1
@@ -47627,15 +47683,16 @@
  ADC #1
  STA screenStrip2+39,X
 
- TXA
- CLC
- ADC #40
- TAX
+ TXA                    ; Set X = X + 40
+ CLC                    ;
+ ADC #40                ; So X is now the offset within the screen strip of the
+ TAX                    ; next character row
 
- CPX #200
- BCS char25
+ CPX #200               ; If X >= 200 then jump to part 6 to move on to the next
+ BCS char25             ; screen strip, as we have finished filling this one
 
- JMP char18
+ JMP char18             ; Otherwise loop back to char18 to populate the next row
+                        ; of this screen strip with ascending character numbers
 
 ; ******************************************************************************
 ;
@@ -47696,24 +47753,39 @@
 
 .char29
 
- LDA screenStrip1+40,X
- JMP char31
+                        ; The instruction at char26 branches here when we are
+                        ; panning down with the screen scrolling up
+
+ LDA screenStrip1+40,X  ; Set A to the character number from the row below
+
+ JMP char31             ; Jump to char31 to store the character number in A in
+                        ; offset X within the character number row we are
+                        ; scrolling
 
 .char30
 
- TYA
- LDY screenStrip1,X
+                        ; The instruction at char26 branches here when we are
+                        ; panning up with the screen scrolling down
+
+ TYA                    ; Set A to the "character above" number that we set
+                        ; when filling the previous strip
+
+ LDY screenStrip1,X     ; Set Y to the character number we are about to replace,
+                        ; which will contain the number we can use for the value
+                        ; of the "character above" in the next screen strip
 
 .char31
 
- STA screenStrip1,X
+ STA screenStrip1,X     ; Set the X-th character number to the new number for
+                        ; this position in the character row, which we just set
+                        ; depending on the scroll direction
 
 .char32
 
- ADC #1
- STA screenStrip1+1,X
- ADC #1
- STA screenStrip1+2,X
+ ADC #1                 ; We now fill the rest of the character row with
+ STA screenStrip1+1,X   ; ascending character numbers, jumping back to the start
+ ADC #1                 ; of the sequence when we reach the ADC #-39 instruction
+ STA screenStrip1+2,X   ; that we modified above
  ADC #1
  STA screenStrip1+3,X
  ADC #1
@@ -47789,15 +47861,16 @@
  ADC #1
  STA screenStrip1+39,X
 
- TXA
- CLC
- ADC #40
- TAX
+ TXA                    ; Set X = X + 40
+ CLC                    ;
+ ADC #40                ; So X is now the offset within the screen strip of the
+ TAX                    ; next character row
 
- CPX #200
- BCS char33
+ CPX #200               ; If X >= 200 then jump to part 7 to move on to the next
+ BCS char33             ; screen strip, as we have finished filling this one
 
- JMP char26
+ JMP char26             ; Otherwise loop back to char26 to populate the next row
+                        ; of this screen strip with ascending character numbers
 
 ; ******************************************************************************
 ;
@@ -47858,24 +47931,39 @@
 
 .char37
 
- LDA screenStrip0+40,X
- JMP char39
+                        ; The instruction at char34 branches here when we are
+                        ; panning down with the screen scrolling up
+
+ LDA screenStrip0+40,X  ; Set A to the character number from the row below
+
+ JMP char39             ; Jump to char39 to store the character number in A in
+                        ; offset X within the character number row we are
+                        ; scrolling
 
 .char38
 
- TYA
- LDY screenStrip0,X
+                        ; The instruction at char34 branches here when we are
+                        ; panning up with the screen scrolling down
+
+ TYA                    ; Set A to the "character above" number that we set
+                        ; when filling the previous strip
+
+ LDY screenStrip0,X     ; Set Y to the character number we are about to replace,
+                        ; which will contain the number we can use for the value
+                        ; of the "character above" in the next screen strip
 
 .char39
 
- STA screenStrip0,X
+ STA screenStrip0,X     ; Set the X-th character number to the new number for
+                        ; this position in the character row, which we just set
+                        ; depending on the scroll direction
 
 .char40
 
- ADC #1
- STA screenStrip0+1,X
- ADC #1
- STA screenStrip0+2,X
+ ADC #1                 ; We now fill the rest of the character row with
+ STA screenStrip0+1,X   ; ascending character numbers, jumping back to the start
+ ADC #1                 ; of the sequence when we reach the ADC #-39 instruction
+ STA screenStrip0+2,X   ; that we modified above
  ADC #1
  STA screenStrip0+3,X
  ADC #1
@@ -47951,15 +48039,16 @@
  ADC #1
  STA screenStrip0+39,X
 
- TXA
- CLC
- ADC #40
- TAX
+ TXA                    ; Set X = X + 40
+ CLC                    ;
+ ADC #40                ; So X is now the offset within the screen strip of the
+ TAX                    ; next character row
 
- CPX #200
- BCS char41
+ CPX #200               ; If X >= 200 then jump to part 8 to move on to the next
+ BCS char41             ; screen strip, as we have finished filling this one
 
- JMP char34
+ JMP char34             ; Otherwise loop back to char34 to populate the next row
+                        ; of this screen strip with ascending character numbers
 
 ; ******************************************************************************
 ;
@@ -47972,28 +48061,28 @@
 
 .char41
 
- LDA #1                 ; ???
+ LDA #1                 ; Set A = 1 to use to revert the ADC #-39 instruction
+                        ; that we modified in part 1 back to an ADC #1
 
- LDX LB004              ; Set X = (40 - xScreenOffset) * 5
-                        ;
-                        ; As we stored the result of this calculation at the
-                        ; start of the routine
+ LDX startOffset        ; Retrieve the value of X that we used to make the code
+                        ; modifications in part 1, so we can revert them
 
- CPX #200
- BCS char42
+ CPX #200               ; If X >= 200 then we didn't make any modifications, so
+ BCS char42             ; jump to char42 to skip the following
 
- STA char8+1-5,X
- STA char16+1-5,X
- STA char24+1-5,X
+ STA char8+1-5,X        ; Revert the five ADC #-39 modifications that we did in
+ STA char16+1-5,X       ; part 1 by setting the operands to 1 to take us back to
+ STA char24+1-5,X       ; the original ADC #1 instructions
  STA char32+1-5,X
  STA char40+1-5,X
 
- CPX #195
- BCS char42
+ CPX #195               ; If X >= 195 then we didn't make any modifications in
+ BCS char42             ; the second batch, so jump to char42 to skip the
+                        ; following
 
- STA char8+1,X
- STA char16+1,X
- STA char24+1,X
+ STA char8+1,X          ; Revert the five ADC #0 modifications that we did in
+ STA char16+1,X         ; part 1 by setting the operands to 1 to take us back to
+ STA char24+1,X         ; the original ADC #1 instructions
  STA char32+1,X
  STA char40+1,X
 
