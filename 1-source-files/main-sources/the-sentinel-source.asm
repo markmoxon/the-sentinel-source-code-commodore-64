@@ -1848,8 +1848,8 @@
 .tileData
 
  EQUB $00, $00, $00, $00, $00, $00, $00, $27    ; These values are workspace
- EQUB $29, $20, $27, $29, $29, $27, $20, $00    ; noise and have no meaning
- EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $29, $20, $27, $29, $29, $27, $20, $00    ; noise left over from the
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; assembly process
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $29
  EQUB $29, $29, $29, $29, $29, $29, $20, $00
@@ -1976,10 +1976,10 @@
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
 
- EQUB $FF, $00, $00, $00, $00, $00, $00, $00    ; These values are workspace
- EQUB $C0, $C0, $C0, $C0, $04, $04, $04, $04    ; noise and have no meaning
- EQUB $00, $00, $00, $64, $00, $00, $00, $FF
- EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $FF, $00, $00, $00, $00, $00, $00, $00    ; These bytes appear to be
+ EQUB $C0, $C0, $C0, $C0, $04, $04, $04, $04    ; unused and contain workspace
+ EQUB $00, $00, $00, $64, $00, $00, $00, $FF    ; noise left over from the
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; assembly process
  EQUB $00, $00, $00, $05, $00, $00, $00, $FF
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
@@ -2022,8 +2022,8 @@
 .xObject
 
  EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; These values are workspace
- EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; noise and have no meaning
- EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; noise left over from the
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; assembly process
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
@@ -2054,8 +2054,8 @@
 .yObjectHi
 
  EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; These values are workspace
- EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; noise and have no meaning
- EQUB $4B, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; noise left over from the
+ EQUB $4B, $00, $00, $00, $00, $00, $00, $00    ; assembly process
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
@@ -2075,8 +2075,8 @@
 .zObject
 
  EQUB $00, $07, $00, $00, $00, $00, $00, $00    ; These values are workspace
- EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; noise and have no meaning
- EQUB $BF, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; noise left over from the
+ EQUB $BF, $00, $00, $00, $00, $00, $00, $00    ; assembly process
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
@@ -2098,8 +2098,8 @@
 .objectYawAngle
 
  EQUB $00, $CE, $F8, $00, $00, $00, $00, $00    ; These values are workspace
- EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; noise and have no meaning
- EQUB $12, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; noise left over from the
+ EQUB $12, $00, $00, $00, $00, $00, $00, $00    ; assembly process
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
@@ -2130,8 +2130,8 @@
 .yObjectLo
 
  EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; These values are workspace
- EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; noise and have no meaning
- EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; noise left over from the
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; assembly process
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
@@ -2170,8 +2170,8 @@
 .objectTypes
 
  EQUB $00, $06, $00, $00, $00, $00, $00, $00    ; These values are workspace
- EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; noise and have no meaning
- EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; noise left over from the
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; assembly process
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
@@ -2198,8 +2198,8 @@
 .drawViewPitchLo
 
  EQUB $6F, $70, $71, $73, $74, $75, $76, $78    ; These values are workspace
- EQUB $79, $7B, $7C, $7E, $7F, $81, $82, $84    ; noise and have no meaning
- EQUB $86, $87, $89, $8B, $8D, $8E, $90, $92
+ EQUB $79, $7B, $7C, $7E, $7F, $81, $82, $84    ; noise left over from the
+ EQUB $86, $87, $89, $8B, $8D, $8E, $90, $92    ; assembly process
  EQUB $95, $96, $98, $9A, $9C, $9E, $A0, $A2
  EQUB $73, $75, $76, $77, $78, $79, $7A, $7C
  EQUB $7D, $7E, $80, $82, $83, $84, $86, $88
@@ -2230,8 +2230,8 @@
 .drawViewPitchHi
 
  EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; These values are workspace
- EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; noise and have no meaning
- EQUB $00, $00, $00, $00, $00, $00, $00, $00
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; noise left over from the
+ EQUB $00, $00, $00, $00, $00, $00, $00, $00    ; assembly process
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
@@ -2256,8 +2256,8 @@
 .xPolygonPointHi
 
  EQUB $10, $10, $10, $10, $10, $10, $10, $10    ; These values are workspace
- EQUB $10, $10, $10, $10, $10, $10, $10, $10    ; noise and have no meaning
- EQUB $10, $10, $10, $10, $10, $10, $10, $10
+ EQUB $10, $10, $10, $10, $10, $10, $10, $10    ; noise left over from the
+ EQUB $10, $10, $10, $10, $10, $10, $10, $10    ; assembly process
  EQUB $10, $10, $10, $10, $10, $10, $10, $10
  EQUB $10, $10, $10, $10, $10, $10, $10, $10
  EQUB $10, $10, $10, $10, $10, $10, $10, $10
@@ -2288,8 +2288,8 @@
 .drawViewYawLo
 
  EQUB $3B, $C1, $48, $D6, $5A, $DD, $69, $EB    ; These values are workspace
- EQUB $6B, $F3, $71, $EE, $73, $ED, $67, $E7    ; noise and have no meaning
- EQUB $5E, $D3, $50, $C3, $35, $AE, $1D, $8A
+ EQUB $6B, $F3, $71, $EE, $73, $ED, $67, $E7    ; noise left over from the
+ EQUB $5E, $D3, $50, $C3, $35, $AE, $1D, $8A    ; assembly process
  EQUB $FF, $6A, $D5, $44, $AC, $12, $77, $E2
  EQUB $1D, $A4, $2B, $B0, $35, $B8, $3B, $BC
  EQUB $46, $C6, $44, $C2, $3E, $B9, $32, $AB
@@ -6386,8 +6386,9 @@
  STA panKeyBeingPressed ; pan key is being pressed (we will update this below
                         ; if a pan key is being pressed)
 
- LDX #$20               ; Scan the keyboard to see if function key f1 is being
- JSR ScanKeyboard       ; pressed ("Quit game")
+ LDX #4 << 3 + 0        ; Scan the keyboard to see if function key f1 is being
+ JSR ScanKeyboard       ; pressed ("Quit game") on column 0, row 4 of the
+                        ; keyboard matrix
 
  BNE ckey1              ; If function key f1 is not being pressed, jump to ckey1
                         ; to skip the following
@@ -6399,8 +6400,9 @@
 
 .ckey1
 
- LDX #$27               ; Scan the keyboard to see if SPACE is being pressed
- JSR ScanKeyboard       ; ("Toggle sights on/off")
+ LDX #4 << 3 + 7        ; Scan the keyboard to see if SPACE is being pressed
+ JSR ScanKeyboard       ; ("Toggle sights on/off") on column 7, row 4 of the
+                        ; keyboard matrix
 
  BNE ckey4              ; If SPACE is not being pressed, jump to ckey4 to reset
                         ; the value of spaceKeyDebounce to flag that SPACE is
@@ -7438,7 +7440,8 @@
 .gkey2
 
  LDX gameKeys,Y         ; Set X to the internal key number for the Y-th key in
-                        ; the gameKeys table
+                        ; the gameKeys table, which contains the column and row
+                        ; for this key within the Commodore 64's keyboard matrix
 
  JSR ScanKeyboard       ; Scan the keyboard to see if this key is being pressed
 
@@ -29398,7 +29401,9 @@
  STA scrollCounter      ; so the interrupt handler will scroll the screen by
                         ; this many steps in the background
 
- BEQ game7              ; ???
+ BEQ game7              ; If scrollCounter is zero there is no scrolling to do,
+                        ; so jump back to the start of part 2 to continue with
+                        ; progressing the gameplay
 
 .game10
 
@@ -29406,9 +29411,12 @@
  BPL game12             ; to do a scroll of the landscape view, so jump to
                         ; game12 to skip the following
 
- JSR UpdateScreenOffset ; ???
+ JSR UpdateScreenOffset ; Update the screen and character offsets to implement
+                        ; the screen pan, and move the sights along with the pan
+                        ; if required
 
- JSR ScrollCharacters   ; ???
+ JSR ScrollCharacters   ; Scroll the landscape view by updating the character
+                        ; numbers in screen memory
 
  LDA activateSentinel   ; If bit 7 of activateSentinel is set then the Sentinel
  BMI game11             ; has not yet been activated at the start of the game,
@@ -29424,8 +29432,8 @@
 
 .game12
 
- LDA scrollCounter      ; Loop around until scrollCounter is zero, so this waits
- BNE game10             ; until the interrupt handler has finished scrolling the
+ LDA scrollCounter      ; Repeat the screen scrolling until scrollCounter is
+ BNE game10             ; zero, at which point we have finished scrolling the
                         ; landscape view, thus implementing the pan on-screen
 
  BEQ game7              ; Jump back to the start of part 2 to continue with
@@ -29433,10 +29441,10 @@
                         ; JMP as we just passed through a BNE)
 
  EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; These bytes appear to be
- EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; unused
- EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ;
- EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; These values are workspace
- EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; noise and have no meaning
+ EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; unused and contain workspace
+ EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; noise left over from the
+ EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; assembly process
+ EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00
  EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00
  EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00
  EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00
@@ -30522,10 +30530,10 @@
  RTS                    ; Return from the subroutine
 
  EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; These bytes appear to be
- EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; unused
- EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ;
- EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; These values are workspace
- EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; noise and have no meaning
+ EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; unused and contain workspace
+ EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; noise left over from the
+ EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; assembly process
+ EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF
  EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF
  EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF
  EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF
@@ -30581,9 +30589,9 @@
  EQUB LO(characterSet0 + 40*8 * 1)
  EQUB LO(characterSet4)
 
- EQUB $FF, $FF          ; These bytes appear to be unused
- EQUB $FF, $FF          ;
- EQUB $FF, $FF          ; These values are workspace noise and have no meaning
+ EQUB $FF, $FF          ; These bytes appear to be unused and contain workspace
+ EQUB $FF, $FF          ; noise left over from the assembly process
+ EQUB $FF, $FF
  EQUB $FF
 
 ; ******************************************************************************
@@ -30688,9 +30696,9 @@
  EQUB 0
  EQUB $20
 
- EQUB $FF, $FF          ; These bytes appear to be unused
- EQUB $FF, $FF          ;
- EQUB $FF, $FF          ; These values are workspace noise and have no meaning
+ EQUB $FF, $FF          ; These bytes appear to be unused and contain workspace
+ EQUB $FF, $FF          ; noise left over from the assembly process
+ EQUB $FF, $FF
  EQUB $FF
 
 ; ******************************************************************************
@@ -30712,10 +30720,10 @@
  EQUB 40                        ; Row 24
 
  EQUB $00, $00, $00, $08, $00, $00, $00, $FE    ; These bytes appear to be
- EQUB $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF    ; unused
- EQUB $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF    ;
- EQUB $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF    ; These values are workspace
- EQUB $FF, $FF, $FF, $FF, $FF, $FF, $FF, $00    ; noise and have no meaning
+ EQUB $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF    ; unused and contain workspace
+ EQUB $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF    ; noise left over from the
+ EQUB $FF, $FF, $FF, $FF, $FF, $FF, $FF, $FF    ; assembly process
+ EQUB $FF, $FF, $FF, $FF, $FF, $FF, $FF, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
  EQUB $00, $00, $00, $00, $00, $00, $00, $00
@@ -31230,8 +31238,8 @@
 .tileVisibility
 
  EQUB $B5, $B6, $B7, $B8, $B9, $BA, $BC, $BD    ; These values are workspace
- EQUB $BE, $BF, $C0, $C1, $C2, $C3, $C4, $C5    ; noise and have no meaning
- EQUB $C6, $C7, $C8, $C9, $CA, $CB, $CC, $CD
+ EQUB $BE, $BF, $C0, $C1, $C2, $C3, $C4, $C5    ; noise left over from the
+ EQUB $C6, $C7, $C8, $C9, $CA, $CB, $CC, $CD    ; assembly process
  EQUB $CE, $CF, $CF, $D0, $D1, $D2, $D3, $D4
  EQUB $D5, $D6, $D7, $D7, $D8, $D9, $DA, $DB
  EQUB $DC, $DC, $DD, $DE, $DF, $E0, $E0, $E1
@@ -31495,10 +31503,10 @@
                         ; to the main game loop
 
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; These bytes appear to be
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; unused
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ;
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; These values are workspace
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; noise and have no meaning
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; unused and contain workspace
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; noise left over from the
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; assembly process
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
@@ -34866,10 +34874,10 @@
  RTS                    ; Return from the subroutine
 
  EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; These bytes appear to be
- EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; unused
- EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ;
- EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; These values are workspace
- EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; noise and have no meaning
+ EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; unused and contain workspace
+ EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; noise left over from the
+ EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; assembly process
+ EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF
  EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF
  EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF
  EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF
@@ -35403,8 +35411,7 @@
 ;       Name: SetScreenMemory
 ;       Type: Subroutine
 ;   Category: Graphics
-;    Summary: Set up screen memory so that each page gets filled with character
-;             numbers 0, 1, 2, 3, 4, ... 252, 253, 254, 255
+;    Summary: Set up screen memory and clear the screen to a striped patten
 ;
 ; ******************************************************************************
 
@@ -35425,7 +35432,30 @@
                         ; numbers within each page, so each page gets filled
                         ; with 0, 1, 2, 3, 4, ... 252, 253, 254, 255
                         ;
-                        ; I don't know why ???
+                        ; On returning from this routine, the ConfigureMachine
+                        ; routine calls SetScreenAddresses, which sets screen
+                        ; memory to $5C00 to $5FFF and character memory to $6000
+                        ; to $67FF
+                        ;
+                        ; By default, memory on the Commodore 64 is filled with
+                        ; alternating $FF, $FF and $00, $00 pairs, along with a
+                        ; sprinkling of other values
+                        ;
+                        ; By this point we haven't changed anything memory at
+                        ; $6000, so this means all the character definitions in
+                        ; character memory consist of four lines of colour 3
+                        ; (which we set to light green in the ResetColourRAM
+                        ; routine) followed by four lines of background colour 0
+                        ; (which we set to blue above), so this clears the
+                        ; screen to a green/blue striped pattern with a light
+                        ; sprinkling of light green, blue and black dots
+                        ;
+                        ; There's no reason for filling character memory with
+                        ; ascending character numbers to achieve this effect,
+                        ; but perhaps it's to confuse anyone trying to crack the
+                        ; code, as this is an echo of the scrolling routines for
+                        ; the landscape view, while having nothing to do with
+                        ; that part of the code at all
 
  LDX #0                 ; Set X to use as the offset into each page
 
@@ -37328,20 +37358,20 @@
  EQUB $7F, "3579+\1"        \ Row 0 ($7F is INSERT/DELETE)
  EQUB $0D, "WRYIP*", 0      ; Row 1 ($0D is RETURN, 0 is left arrow)
  EQUB 0, "ADGJL;", 0        ; Row 2 (0 is cursor left/right, 0 is CTRL)
- EQUB 0, "4680-", $1E, "2"  ; Row 3 (0 is F7, $1E is CLR/HOME)
- EQUB 0, "ZCBM.", $10, " "  ; Row 4 (0 is F1, $10 is right SHIFT)
- EQUB 0, "SFHK:=", 0        ; Row 5 (0 is F3, 0 is C=)
- EQUB 0, "ETUO@^Q"          ; Row 6 (0 is F5)
+ EQUB 0, "4680-", $1E, "2"  ; Row 3 (0 is f7, $1E is CLR/HOME)
+ EQUB 0, "ZCBM.", $10, " "  ; Row 4 (0 is f1, $10 is right SHIFT)
+ EQUB 0, "SFHK:=", 0        ; Row 5 (0 is f3, 0 is C=)
+ EQUB 0, "ETUO@^Q"          ; Row 6 (0 is f5)
  EQUB 0, $10, "XVN,/", 0    ; Row 7 (0 is cursor up/down, $10 is right SHIFT,
                             ;        0 is RUN/STOP)
 
  EQUB $7F, "3579+\1"        \ Row 0 ($7F is INSERT/DELETE)
  EQUB $0D, "wryip*", 0      ; Row 1 ($0D is RETURN, 0 is left arrow)
  EQUB 0, "adgjl;", 0        ; Row 2 (0 is cursor left/right, 0 is CTRL)
- EQUB 0, "4680-", $1E, "2"  ; Row 3 (0 is F7, $1E is CLR/HOME)
- EQUB 0, "zcbm.", 0, " "    ; Row 4 (0 is F1, 0 is right SHIFT)
- EQUB 0, "sfhk:=", 0        ; Row 5 (0 is F3, 0 is C=)
- EQUB 0, "etuo@^q"          ; Row 6 (0 is F5)
+ EQUB 0, "4680-", $1E, "2"  ; Row 3 (0 is f7, $1E is CLR/HOME)
+ EQUB 0, "zcbm.", 0, " "    ; Row 4 (0 is f1, 0 is right SHIFT)
+ EQUB 0, "sfhk:=", 0        ; Row 5 (0 is f3, 0 is C=)
+ EQUB 0, "etuo@^q"          ; Row 6 (0 is f5)
  EQUB 0, 0, "xvn,?", 0      ; Row 7 (0 is cursor up/down, 0 is right SHIFT,
                             ;        0 is RUN/STOP)
 
@@ -37434,10 +37464,10 @@
  EQUB $26, $2A, $2F, $33, $38, $3C, $41, $45
 
  EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; These bytes appear to be
- EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; unused
- EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ;
- EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; These values are workspace
- EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; noise and have no meaning
+ EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; unused and contain workspace
+ EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; noise left over from the
+ EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; assembly process
+ EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00
  EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00
  EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00
  EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00
@@ -38435,10 +38465,10 @@
 
  EQUB 0
 
- EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; These values are workspace
- EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; noise and have no meaning
- EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF
- EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF
+ EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; These bytes appear to be
+ EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; unused and contain workspace
+ EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; noise left over from the
+ EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF    ; assembly process
  EQUB $FF, $00, $00, $FF, $FF, $00, $00, $FF
  EQUB $FF, $00, $00, $FF, $BF, $00, $00
 
@@ -41337,10 +41367,10 @@
  EQUB 0
 
  EQUB $3F, $CF, $F3, $FC, $40, $10, $04, $01    ; These bytes appear to be
- EQUB $80, $20, $08, $02, $00, $00, $00, $FB    ; unused
- EQUB $02, $02, $02, $02, $02, $FB, $00, $00    ;
- EQUB $00, $02, $02, $01, $00, $00, $00, $00    ; These values are workspace
- EQUB $00, $01, $02, $02, $80                   ; noise and have no meaning
+ EQUB $80, $20, $08, $02, $00, $00, $00, $FB    ; unused and contain workspace
+ EQUB $02, $02, $02, $02, $02, $FB, $00, $00    ; noise left over from the
+ EQUB $00, $02, $02, $01, $00, $00, $00, $00    ; assembly process
+ EQUB $00, $01, $02, $02, $80
 
 ; ******************************************************************************
 ;
@@ -41712,10 +41742,9 @@
                         ;                memory at $7C00 to $7FFF
 
  EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; These bytes appear to be
- EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; unused
- EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ;
- EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; These values are workspace
- EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; noise and have no meaning
+ EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; unused and contain workspace
+ EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; noise left over from the
+ EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00    ; assembly process
  EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00
  EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00
  EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00
@@ -41740,27 +41769,29 @@
  EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00
  EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00
  EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00
- EQUB $00, $FF, $FF, $00, $40, $FF, $FF, $B3
- EQUB $90, $B2, $00, $13, $53, $74, $72, $69
- EQUB $6E, $67, $20, $74, $6F, $6F, $20, $6C
- EQUB $6F, $6E, $67, $00, $20, $B2, $BD, $20
- EQUB $20, $9E, $A8, $D0, $6A, $18, $86, $37
- EQUB $A0, $00, $B1, $04, $65, $36, $B0, $DA
- EQUB $AA, $48, $A4, $36, $B9, $FF, $05, $9D
- EQUB $FF, $05, $CA, $88, $D0, $F6, $20, $CB
- EQUB $BD, $68, $85, $36, $A6, $37, $98, $F0
- EQUB $03, $20, $D1, $9D, $E0, $2B, $F0, $05
- EQUB $E0, $2D, $F0, $68, $60, $A8, $F0, $C4
- EQUB $30, $38, $20, $CE, $9D, $A8, $F0, $2F
- EQUB $30, $4C, $A0, $00, $18, $B1, $04, $65
- EQUB $2A, $85, $2A, $C8, $B1, $04, $65, $2B
- EQUB $85, $2B, $C8, $B1, $04, $65, $2C, $85
- EQUB $2C, $C8, $B1, $04, $65, $2D, $85, $2D
- EQUB $18, $A5, $04, $69, $04, $85, $04, $A9
- EQUB $40, $90, $C1, $E6, $05, $B0, $BD, $4C
- EQUB $0E, $8C, $20, $51, $BD, $20, $D1, $9D
- EQUB $A8, $F0, $F4, $86, $27, $30, $03, $20
- EQUB $BE, $A2, $20, $7E, $BD, $20, $00
+ EQUB $00, $FF, $FF, $00, $00, $FF, $FF, $00
+ EQUB $00, $FF, $FF, $00, $40, $FF, $FF
+
+ EQUB $B3, $90, $B2, $00, $13, $53, $74, $72    ; These bytes appear to be
+ EQUB $69, $6E, $67, $20, $74, $6F, $6F, $20    ; unused and contain workspace
+ EQUB $6C, $6F, $6E, $67, $00, $20, $B2, $BD    ; noise left over from the
+ EQUB $20, $20, $9E, $A8, $D0, $6A, $18, $86    ; assembly process
+ EQUB $37, $A0, $00, $B1, $04, $65, $36, $B0    ;
+ EQUB $DA, $AA, $48, $A4, $36, $B9, $FF, $05    ; They actually contain part of
+ EQUB $9D, $FF, $05, $CA, $88, $D0, $F6, $20    ; the BBC Micro BASIC II ROM,
+ EQUB $CB, $BD, $68, $85, $36, $A6, $37, $98    ; from address $9C00 to $9C9F
+ EQUB $F0, $03, $20, $D1, $9D, $E0, $2B, $F0
+ EQUB $05, $E0, $2D, $F0, $68, $60, $A8, $F0
+ EQUB $C4, $30, $38, $20, $CE, $9D, $A8, $F0
+ EQUB $2F, $30, $4C, $A0, $00, $18, $B1, $04
+ EQUB $65, $2A, $85, $2A, $C8, $B1, $04, $65
+ EQUB $2B, $85, $2B, $C8, $B1, $04, $65, $2C
+ EQUB $85, $2C, $C8, $B1, $04, $65, $2D, $85
+ EQUB $2D, $18, $A5, $04, $69, $04, $85, $04
+ EQUB $A9, $40, $90, $C1, $E6, $05, $B0, $BD
+ EQUB $4C, $0E, $8C, $20, $51, $BD, $20, $D1
+ EQUB $9D, $A8, $F0, $F4, $86, $27, $30, $03
+ EQUB $20, $BE, $A2, $20, $7E, $BD, $20, $00
 
 ; ******************************************************************************
 ;
@@ -41886,9 +41917,9 @@
 .sightsByteAddrLo
 
  EQUB $00, $00          ; These values are workspace noise and have no meaning
- EQUB $00, $00
- EQUB $00, $04
- EQUB $E5, $2A
+ EQUB $00, $00          ;
+ EQUB $00, $04          ; They actually contain part of the BBC Micro BASIC II
+ EQUB $E5, $2A          ; ROM, from address $9CC6 to $9CCC
  EQUB $85, $2A
  EQUB $C8, $B1
 
@@ -42101,18 +42132,18 @@
 .enemyYawStep
 
  EQUB $D4, $9D          ; These values are workspace noise and have no meaning
- EQUB $4C, $0E
- EQUB $8C, $A8
- EQUB $F0, $FA
+ EQUB $4C, $0E          ;
+ EQUB $8C, $A8          ; They actually contain part of the BBC Micro BASIC II
+ EQUB $F0, $FA          ; ROM, from address $9D37 to $9D3E
 
  EQUB $30, $DF, $A5, $2D, $C5, $2C, $D0, $D6    ; These bytes appear to be
- EQUB $A8, $F0, $04, $C9, $FF, $D0, $CF, $45    ; unused
- EQUB $2B, $30, $CB, $20, $1D, $9E, $86, $27    ;
- EQUB $A8, $F0, $DF, $30, $B5, $A5, $2D, $C5    ; These values are workspace
- EQUB $2C, $D0, $AC, $A8, $F0, $04, $C9, $FF    ; noise and have no meaning
- EQUB $D0, $A5, $45, $2B, $30, $A1, $A5, $2D
- EQUB $48, $20, $71, $AD, $A2, $39, $20, $44
- EQUB $BE, $20, $EA, $BD, $68, $45, $2D, $85
+ EQUB $A8, $F0, $04, $C9, $FF, $D0, $CF, $45    ; unused and contain workspace
+ EQUB $2B, $30, $CB, $20, $1D, $9E, $86, $27    ; noise left over from the
+ EQUB $A8, $F0, $DF, $30, $B5, $A5, $2D, $C5    ; assembly process
+ EQUB $2C, $D0, $AC, $A8, $F0, $04, $C9, $FF    ;
+ EQUB $D0, $A5, $45, $2B, $30, $A1, $A5, $2D    ; They actually contain part of
+ EQUB $48, $20, $71, $AD, $A2, $39, $20, $44    ; the BBC Micro BASIC II ROM,
+ EQUB $BE, $20, $EA, $BD, $68, $45, $2D, $85    ; from address $9D3F to $9DDF
  EQUB $37, $20, $71, $AD, $A0, $00, $A2, $00
  EQUB $84, $3F, $84, $40, $46, $3A, $66, $39
  EQUB $90, $15, $18, $98, $65, $2A, $A8, $8A
@@ -42302,13 +42333,13 @@
  EQUB 160               ; Point 159: yaw = 160, distance = 192, height = +112
 
  EQUB $A7, $20, $56, $A6, $A9, $FF, $D0, $9B    ; These bytes appear to be
- EQUB $20, $81, $A3, $20, $99, $A6, $D0, $DC    ; unused
- EQUB $98, $10, $03, $20, $E4, $A3, $A2, $00    ;
- EQUB $A0, $00, $B9, $2A, $00, $48, $29, $0F    ; These values are workspace
- EQUB $95, $3F, $68, $4A, $4A, $4A, $4A, $E8    ; noise and have no meaning
- EQUB $95, $3F, $E8, $C8, $C0, $04, $D0, $EA
- EQUB $CA, $F0, $04, $B5, $3F, $F0, $F9, $B5
- EQUB $3F, $C9, $0A, $90, $02, $69, $06, $69
+ EQUB $20, $81, $A3, $20, $99, $A6, $D0, $DC    ; unused and contain workspace
+ EQUB $98, $10, $03, $20, $E4, $A3, $A2, $00    ; noise left over from the
+ EQUB $A0, $00, $B9, $2A, $00, $48, $29, $0F    ; assembly process
+ EQUB $95, $3F, $68, $4A, $4A, $4A, $4A, $E8    ;
+ EQUB $95, $3F, $E8, $C8, $C0, $04, $D0, $EA    ; They actually contain part of
+ EQUB $CA, $F0, $04, $B5, $3F, $F0, $F9, $B5    ; the BBC Micro BASIC II ROM,
+ EQUB $3F, $C9, $0A, $90, $02, $69, $06, $69    ; from address $9E80 to $9F1F
  EQUB $30, $20, $66, $A0, $CA, $10, $F0, $60
  EQUB $10, $07, $A9, $2D, $85, $2E, $20, $66
  EQUB $A0, $A5, $30, $C9, $81, $B0, $4E, $20
@@ -42505,13 +42536,13 @@
  EQUB 112               ; Point 159: yaw = 160, distance = 192, height = +112
 
  EQUB $98, $D0, $23, $A5, $37, $C9, $02, $F0    ; These bytes appear to be
- EQUB $06, $A9, $01, $C0, $FF, $D0, $17, $A9    ; unused
- EQUB $30, $20, $66, $A0, $A9, $2E, $20, $66    ;
- EQUB $A0, $A9, $30, $E6, $49, $F0, $05, $20    ; These values are workspace
- EQUB $66, $A0, $D0, $F7, $A9, $80, $85, $4E    ; noise and have no meaning
- EQUB $20, $40, $A0, $C6, $4E, $D0, $05, $A9
- EQUB $2E, $20, $66, $A0, $C6, $38, $D0, $F0
- EQUB $A4, $37, $88, $F0, $18, $88, $F0, $11
+ EQUB $06, $A9, $01, $C0, $FF, $D0, $17, $A9    ; unused and contain workspace
+ EQUB $30, $20, $66, $A0, $A9, $2E, $20, $66    ; noise left over from the
+ EQUB $A0, $A9, $30, $E6, $49, $F0, $05, $20    ; assembly process
+ EQUB $66, $A0, $D0, $F7, $A9, $80, $85, $4E    ;
+ EQUB $20, $40, $A0, $C6, $4E, $D0, $05, $A9    ; They actually contain part of
+ EQUB $2E, $20, $66, $A0, $C6, $38, $D0, $F0    ; the BBC Micro BASIC II ROM,
+ EQUB $A4, $37, $88, $F0, $18, $88, $F0, $11    ; from address $9FC0 to $A05F
  EQUB $A4, $36, $88, $B9, $00, $06, $C9, $30
  EQUB $F0, $F8, $C9, $2E, $F0, $01, $C8, $84
  EQUB $36, $A5, $49, $F0, $2A, $A9, $45, $20
@@ -42699,13 +42730,13 @@
  EQUB 192               ; Point 159: yaw = 160, distance = 192, height = +112
 
  EQUB $03, $A3, $A5, $49, $30, $0B, $F0, $10    ; These bytes appear to be
- EQUB $20, $F4, $A1, $C6, $49, $D0, $F9, $F0    ; unused
- EQUB $07, $20, $4D, $A2, $E6, $49, $D0, $F9    ;
- EQUB $20, $5C, $A6, $38, $A9, $FF, $60, $A5    ; These values are workspace
- EQUB $32, $85, $2D, $29, $80, $05, $31, $D0    ; noise and have no meaning
- EQUB $CC, $A5, $35, $85, $2A, $A5, $34, $85
- EQUB $2B, $A5, $33, $85, $2C, $A9, $40, $38
- EQUB $60, $20, $4B, $A1, $49, $FF, $38, $60
+ EQUB $20, $F4, $A1, $C6, $49, $D0, $F9, $F0    ; unused and contain workspace
+ EQUB $07, $20, $4D, $A2, $E6, $49, $D0, $F9    ; noise left over from the
+ EQUB $20, $5C, $A6, $38, $A9, $FF, $60, $A5    ; assembly process
+ EQUB $32, $85, $2D, $29, $80, $05, $31, $D0    ;
+ EQUB $CC, $A5, $35, $85, $2A, $A5, $34, $85    ; They actually contain part of
+ EQUB $2B, $A5, $33, $85, $2C, $A9, $40, $38    ; the BBC Micro BASIC II ROM,
+ EQUB $60, $20, $4B, $A1, $49, $FF, $38, $60    ; from address $A100 to $A19F
  EQUB $C8, $B1, $19, $C9, $2D, $F0, $F2, $C9
  EQUB $2B, $D0, $03, $C8, $B1, $19, $C9, $3A
  EQUB $B0, $22, $E9, $2F, $90, $1E, $85, $4A
@@ -43872,13 +43903,13 @@
                         ;   * %xxxxxx01: Polygon has four sides (quadrilateral)
 
  EQUB $1E, $A2, $46, $3E, $66, $3F, $66, $40    ; These bytes appear to be
- EQUB $66, $41, $66, $42, $60, $38, $A5, $30    ; unused
- EQUB $E9, $04, $85, $30, $B0, $02, $C6, $2F    ;
- EQUB $20, $3F, $A2, $20, $08, $A2, $20, $3F    ; These values are workspace
- EQUB $A2, $20, $42, $A2, $20, $42, $A2, $20    ; noise and have no meaning
- EQUB $42, $A2, $20, $08, $A2, $A9, $00, $85
- EQUB $3E, $A5, $31, $85, $3F, $A5, $32, $85
- EQUB $40, $A5, $33, $85, $41, $A5, $34, $85
+ EQUB $66, $41, $66, $42, $60, $38, $A5, $30    ; unused and contain workspace
+ EQUB $E9, $04, $85, $30, $B0, $02, $C6, $2F    ; noise left over from the
+ EQUB $20, $3F, $A2, $20, $08, $A2, $20, $3F    ; assembly process
+ EQUB $A2, $20, $42, $A2, $20, $42, $A2, $20    ;
+ EQUB $42, $A2, $20, $08, $A2, $A9, $00, $85    ; They actually contain part of
+ EQUB $3E, $A5, $31, $85, $3F, $A5, $32, $85    ; the BBC Micro BASIC II ROM,
+ EQUB $40, $A5, $33, $85, $41, $A5, $34, $85    ; from address $A240 to $A2DF
  EQUB $42, $A5, $35, $2A, $20, $08, $A2, $A9
  EQUB $00, $85, $3E, $85, $3F, $A5, $31, $85
  EQUB $40, $A5, $32, $85, $41, $A5, $33, $85
@@ -44076,13 +44107,13 @@
  EQUB LO(objPolygon151) ; with a point range of 152 to 159
 
  EQUB $06, $A9, $76, $D0, $02, $A9, $6C, $85    ; These bytes appear to be
- EQUB $4B, $A9, $04, $85, $4C, $A0, $00, $A5    ; unused
- EQUB $30, $91, $4B, $C8, $A5, $2E, $29, $80    ;
- EQUB $85, $2E, $A5, $31, $29, $7F, $05, $2E    ; These values are workspace
- EQUB $91, $4B, $A5, $32, $C8, $91, $4B, $A5    ; noise and have no meaning
- EQUB $33, $C8, $91, $4B, $A5, $34, $C8, $91
- EQUB $4B, $60, $20, $F5, $A7, $A0, $04, $B1
- EQUB $4B, $85, $34, $88, $B1, $4B, $85, $33
+ EQUB $4B, $A9, $04, $85, $4C, $A0, $00, $A5    ; unused and contain workspace
+ EQUB $30, $91, $4B, $C8, $A5, $2E, $29, $80    ; noise left over from the
+ EQUB $85, $2E, $A5, $31, $29, $7F, $05, $2E    ; assembly process
+ EQUB $91, $4B, $A5, $32, $C8, $91, $4B, $A5    ;
+ EQUB $33, $C8, $91, $4B, $A5, $34, $C8, $91    ; They actually contain part of
+ EQUB $4B, $60, $20, $F5, $A7, $A0, $04, $B1    ; the BBC Micro BASIC II ROM,
+ EQUB $4B, $85, $34, $88, $B1, $4B, $85, $33    ; from address $A380 to $A41F
  EQUB $88, $B1, $4B, $85, $32, $88, $B1, $4B
  EQUB $85, $2E, $88, $B1, $4B, $85, $30, $84
  EQUB $35, $84, $2F, $05, $2E, $05, $32, $05
@@ -44280,13 +44311,13 @@
  EQUB HI(objPolygon151)
 
  EQUB $D0, $04, $E6, $31, $F0, $8A, $60, $20    ; These bytes appear to be
- EQUB $6C, $A4, $20, $B6, $A4, $4C, $6C, $A4    ; unused
- EQUB $20, $FD, $A4, $4C, $7E, $AD, $20, $4E    ;
- EQUB $A3, $20, $8D, $A3, $A5, $3B, $85, $2E    ; These values are workspace
- EQUB $A5, $3C, $85, $2F, $A5, $3D, $85, $30    ; noise and have no meaning
- EQUB $A5, $3E, $85, $31, $A5, $3F, $85, $32
- EQUB $A5, $40, $85, $33, $A5, $41, $85, $34
- EQUB $A5, $42, $85, $35, $60, $20, $7E, $AD
+ EQUB $6C, $A4, $20, $B6, $A4, $4C, $6C, $A4    ; unused and contain workspace
+ EQUB $20, $FD, $A4, $4C, $7E, $AD, $20, $4E    ; noise left over from the
+ EQUB $A3, $20, $8D, $A3, $A5, $3B, $85, $2E    ; assembly process
+ EQUB $A5, $3C, $85, $2F, $A5, $3D, $85, $30    ;
+ EQUB $A5, $3E, $85, $31, $A5, $3F, $85, $32    ; They actually contain part of
+ EQUB $A5, $40, $85, $33, $A5, $41, $85, $34    ; the BBC Micro BASIC II ROM,
+ EQUB $A5, $42, $85, $35, $60, $20, $7E, $AD    ; from address $A4C0 to $A55F
  EQUB $20, $4E, $A3, $F0, $F7, $20, $0B, $A5
  EQUB $4C, $5C, $A6, $20, $DA, $A1, $F0, $CC
  EQUB $A0, $00, $38, $A5, $30, $E5, $3D, $F0
@@ -45390,12 +45421,12 @@
 .xPolygonPointLo
 
  EQUB $85, $32, $A5, $43, $85, $31, $4C, $59    ; These values are workspace
- EQUB $A6, $00, $15, $2D, $76, $65, $20, $72    ; noise and have no meaning
- EQUB $6F, $6F, $74, $00, $20, $FA, $92, $20
- EQUB $DA, $A1, $F0, $2A, $30, $EB, $20, $85
- EQUB $A3, $A5, $30, $4A, $69, $40, $85, $30
- EQUB $A9, $05, $85, $4A, $20, $ED, $A7, $20
- EQUB $8D, $A3, $A9, $6C, $85, $4B, $20, $AD
+ EQUB $A6, $00, $15, $2D, $76, $65, $20, $72    ; noise left over from the
+ EQUB $6F, $6F, $74, $00, $20, $FA, $92, $20    ; assembly process
+ EQUB $DA, $A1, $F0, $2A, $30, $EB, $20, $85    ;
+ EQUB $A3, $A5, $30, $4A, $69, $40, $85, $30    ; They actually contain part of
+ EQUB $A9, $05, $85, $4A, $20, $ED, $A7, $20    ; the BBC Micro BASIC II ROM,
+ EQUB $8D, $A3, $A9, $6C, $85, $4B, $20, $AD    ; from address $A7A0 to $A7FF
  EQUB $A6, $A9, $71, $85, $4B, $20, $00, $A5
  EQUB $C6, $30, $C6, $4A, $D0, $E9, $A9, $FF
  EQUB $60, $A9, $7B, $D0, $0A, $A9, $71, $D0
@@ -45422,12 +45453,12 @@
 .drawViewYawHi
 
  EQUB $92, $20, $DA, $A1, $F0, $02, $10, $0C    ; These values are workspace
- EQUB $00, $16, $4C, $6F, $67, $20, $72, $61    ; noise and have no meaning
- EQUB $6E, $67, $65, $00, $20, $53, $A4, $A0
- EQUB $80, $84, $3B, $84, $3E, $C8, $84, $3D
- EQUB $A6, $30, $F0, $06, $A5, $31, $C9, $B5
- EQUB $90, $02, $E8, $88, $8A, $48, $84, $30
- EQUB $20, $05, $A5, $A9, $7B, $20, $87, $A3
+ EQUB $00, $16, $4C, $6F, $67, $20, $72, $61    ; noise left over from the
+ EQUB $6E, $67, $65, $00, $20, $53, $A4, $A0    ; assembly process
+ EQUB $80, $84, $3B, $84, $3E, $C8, $84, $3D    ;
+ EQUB $A6, $30, $F0, $06, $A5, $31, $C9, $B5    ; They actually contain part of
+ EQUB $90, $02, $E8, $88, $8A, $48, $84, $30    ; the BBC Micro BASIC II ROM,
+ EQUB $20, $05, $A5, $A9, $7B, $20, $87, $A3    ; from address $A800 to $A85F
  EQUB $A9, $73, $A0, $A8, $20, $97, $A8, $20
  EQUB $E9, $A7, $20, $56, $A6, $20, $56, $A6
  EQUB $20, $00, $A5, $20, $85, $A3, $68, $38
@@ -45435,13 +45466,13 @@
  EQUB $4B, $A9, $A8, $85, $4C, $20, $56, $A6
 
  EQUB $20, $F5, $A7, $20, $00, $A5, $A9, $FF    ; These bytes appear to be
- EQUB $60, $7F, $5E, $5B, $D8, $AA, $80, $31    ; unused
- EQUB $72, $17, $F8, $06, $7A, $12, $38, $A5    ;
- EQUB $0B, $88, $79, $0E, $9F, $F3, $7C, $2A    ; These values are workspace
- EQUB $AC, $3F, $B5, $86, $34, $01, $A2, $7A    ; noise and have no meaning
- EQUB $7F, $63, $8E, $37, $EC, $82, $3F, $FF
- EQUB $FF, $C1, $7F, $FF, $FF, $FF, $FF, $85
- EQUB $4D, $84, $4E, $20, $85, $A3, $A0, $00
+ EQUB $60, $7F, $5E, $5B, $D8, $AA, $80, $31    ; unused and contain workspace
+ EQUB $72, $17, $F8, $06, $7A, $12, $38, $A5    ; noise left over from the
+ EQUB $0B, $88, $79, $0E, $9F, $F3, $7C, $2A    ; assembly process
+ EQUB $AC, $3F, $B5, $86, $34, $01, $A2, $7A    ;
+ EQUB $7F, $63, $8E, $37, $EC, $82, $3F, $FF    ; They actually contain part of
+ EQUB $FF, $C1, $7F, $FF, $FF, $FF, $FF, $85    ; the BBC Micro BASIC II ROM,
+ EQUB $4D, $84, $4E, $20, $85, $A3, $A0, $00    ; from address $A860 to $AA43
  EQUB $B1, $4D, $85, $48, $E6, $4D, $D0, $02
  EQUB $E6, $4E, $A5, $4D, $85, $4B, $A5, $4E
  EQUB $85, $4C, $20, $B5, $A3, $20, $F5, $A7
@@ -46613,8 +46644,8 @@
 .stripData
 
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; These values are workspace
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; noise and have no meaning
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; noise left over from the
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; assembly process
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
@@ -46641,8 +46672,8 @@
 .tilesAtAltitude
 
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; These values are workspace
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; noise and have no meaning
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; noise left over from the
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; assembly process
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
@@ -46650,10 +46681,10 @@
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
 
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; These bytes appear to be
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; unused
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ;
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; These values are workspace
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; noise and have no meaning
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; unused and contain workspace
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; noise left over from the
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; assembly process
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
@@ -46701,13 +46732,14 @@
 ; ******************************************************************************
 
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; These values are workspace
- EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; noise and have no meaning
+ EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; noise left over from the
+                                                ; assembly process
 
 .maxAltitude
 
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; These values are workspace
- EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; noise and have no meaning
- EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00
+ EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; noise left over from the
+ EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; assembly process
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00
@@ -46715,10 +46747,9 @@
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00
 
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; These bytes appear to be
- EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; unused
-                                                ;
-                                                ; These values are workspace
-                                                ; noise and have no meaning
+ EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; unused and contain workspace
+                                                ; noise left over from the
+                                                ; assembly process
 
 ; ******************************************************************************
 ;
@@ -46753,8 +46784,8 @@
 .xTileMaxAltitude
 
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; These values are workspace
- EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; noise and have no meaning
- EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00
+ EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; noise left over from the
+ EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; assembly process
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00
@@ -46794,8 +46825,8 @@
 .zTileMaxAltitude
 
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; These values are workspace
- EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; noise and have no meaning
- EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00
+ EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; noise left over from the
+ EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; assembly process
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00
@@ -46803,10 +46834,10 @@
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00
 
  EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; These bytes appear to be
- EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; unused
- EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ;
- EQUB $FF, $FF, $00, $00, $FF, $BF, $00, $00    ; These values are workspace
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; noise and have no meaning
+ EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; unused and contain workspace
+ EQUB $FF, $FF, $00, $00, $FF, $FF, $00, $00    ; noise left over from the
+ EQUB $FF, $FF, $00, $00, $FF, $BF, $00, $00    ; assembly process
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
@@ -48102,10 +48133,10 @@
  RTS                    ; Return from the subroutine
 
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; These bytes appear to be
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; unused
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ;
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; These values are workspace
- EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; noise and have no meaning
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; unused and contain workspace
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; noise left over from the
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF    ; assembly process
+ EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
  EQUB $00, $00, $FF, $FF, $00, $00, $FF, $FF
