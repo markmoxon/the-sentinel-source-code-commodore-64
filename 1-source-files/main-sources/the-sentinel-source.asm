@@ -3050,8 +3050,8 @@
                         ; set to $E000 in ResetScreenAddress and is not changed
                         ; again)
                         ;
-                        ; The value shown here is workspace noise and has no
-                        ; no meaning
+                        ; The value $60C0 is workspace noise left over from the
+                        ; assembly process
 
 .sightsScreenAddr
 
@@ -17557,10 +17557,6 @@
                         ; for the currently configured fill and edge colours,
                         ; with the edge pixels starting at pixelnumber X within
                         ; the byte and ending at the right end of the pixel byte
-                        ;
-                        ; The original value of edgePixelsLeft is just workspace
-                        ; noise and has no meaning, it just sets the high byte
-                        ; to HI(edgePixelsLeft)
 
  AND leftPixels,X       ; Clear all the pixels to the right of the right edge
  STA T                  ; and store the result in T, so this contains the pixel
@@ -17703,10 +17699,6 @@
                         ; the currently configured fill and edge colours, with
                         ; the edge pixels starting at the left end of the pixel
                         ; byte and ending at pixel number X within the byte
-                        ;
-                        ; The original value of edgePixelsRight is just
-                        ; workspace noise and has no meaning, it just sets the
-                        ; high byte to HI(edgePixelsRight)
 
  STA (R),Y              ; Poke the pixel byte containing the right edge into
                         ; screen memory, so we have now drawn the right edge of
@@ -17769,10 +17761,6 @@
                         ; for the currently configured fill and edge colours,
                         ; with the edge pixels starting at pixel number X within
                         ; the byte and ending at the right end of the pixel byte
-                        ;
-                        ; The original value of edgePixelsLeft is just workspace
-                        ; noise and has no meaning, it just sets the high byte
-                        ; to HI(edgePixelsLeft)
 
  STA (R),Y              ; Poke the pixel byte containing the left edge into
                         ; screen memory, so we have now drawn the left edge of
@@ -25264,8 +25252,8 @@
                         ; of the current position along the edge we are tracing
                         ;
                         ; The original value of xPolygonLeft is just workspace
-                        ; noise and has no meaning, as it is modified before we
-                        ; get here
+                        ; noise left over from the assembly, and it is modified
+                        ; before we get here
 
  DEC tred13+1           ; Decrement the low byte of the address in the
                         ; instruction above so that it points to the table
@@ -25522,8 +25510,8 @@
                         ; of the current position along the edge we are tracing
                         ;
                         ; The original value of xPolygonLeft is just workspace
-                        ; noise and has no meaning, as it is modified before we
-                        ; get here
+                        ; noise left over from the assembly, and it is modified
+                        ; before we get here
 
 .tred25
 
@@ -35920,94 +35908,41 @@
 
 ; ******************************************************************************
 ;
-;       Name: L8CAF
-;       Type: Variable
+;       Name: OSWRCH variables
+;       Type: Workspace
+;    Address: $8CAF to $8CB5
 ;   Category: Text
-;    Summary: ???
+;    Summary: Variables used to implement the BBC Micro's OSWRCH routine
 ;
 ; ******************************************************************************
 
 .L8CAF
 
- EQUB 4
-
-; ******************************************************************************
-;
-;       Name: L8CB0
-;       Type: Variable
-;   Category: Text
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB 4                 ; ???
 
 .L8CB0
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: L8CB1
-;       Type: Variable
-;   Category: Text
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB 0                 ; ???
 
 .L8CB1
 
- EQUB $FF
-
-; ******************************************************************************
-;
-;       Name: L8CB2
-;       Type: Variable
-;   Category: Text
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB $FF               ; ???
 
 .L8CB2
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: L8CB3
-;       Type: Variable
-;   Category: Text
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB 0                 ; ???
 
 .L8CB3
 
- EQUB $FF
-
-; ******************************************************************************
-;
-;       Name: L8CB4
-;       Type: Variable
-;   Category: Text
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB $FF               ; ???
 
 .L8CB4
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: L8CB5
-;       Type: Variable
-;   Category: Text
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB 0                 ; ???
 
 .L8CB5
 
- EQUB 0
+ EQUB 0                 ; ???
 
 ; ******************************************************************************
 ;
@@ -36039,204 +35974,89 @@
 
 ; ******************************************************************************
 ;
-;       Name: L8CE1
-;       Type: Variable
-;   Category: Text
-;    Summary: ???
+;       Name: OSWRCH and OSRDCH variables
+;       Type: Workspace
+;    Address: $8CE1 to $8CF0
+;   Category: Workspaces
+;    Summary: Variables used to implement the BBC Micro's OSWRCH and OSRDCH
+;             routines
 ;
 ; ******************************************************************************
 
 .L8CE1
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: L8CE2
-;       Type: Variable
-;   Category: Text
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB 0                 ; ???
 
 .L8CE2
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: L8CE3
-;       Type: Variable
-;   Category: Text
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB 0                 ; ???
 
 .L8CE3
 
- EQUB $FF
-
-; ******************************************************************************
-;
-;       Name: L8CE4
-;       Type: Variable
-;   Category: Text
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB $FF               ; ???
 
 .L8CE4
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: xTextCursor
-;       Type: Variable
-;   Category: Text
-;    Summary: The number of the text column containing the text cursor (0 to 38)
-;
-; ******************************************************************************
+ EQUB 0                 ; ???
 
 .xTextCursor
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: yTextCursor
-;       Type: Variable
-;   Category: Text
-;    Summary: The number of the text row containing the text cursor (0 to 24)
-;
-; ******************************************************************************
+ EQUB 0                 ; The number of the text column containing the text
+                        ; cursor (0 to 38)
 
 .yTextCursor
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: L8CE7
-;       Type: Variable
-;   Category: Text
-;    Summary: ???
-;
-; ******************************************************************************
-
-.L8CE7
-
- SKIP 0
-
-; ******************************************************************************
-;
-;       Name: keyToScan
-;       Type: Variable
-;   Category: Text
-;    Summary: The key we are currently scanning for in the OSRDCH routine
-;
-; ******************************************************************************
+ EQUB 0                 ; The number of the text row containing the text cursor
+                        ; (0 to 24)
 
 .keyToScan
 
- EQUB 0
+ SKIP 0                 ; The key being scanned for in the OSRDCH routine
+                        ;
+                        ; This variable shares the same memory location as
+                        ; L8CE7
 
-; ******************************************************************************
-;
-;       Name: L8CE8
-;       Type: Variable
-;   Category: Text
-;    Summary: ???
-;
-; ******************************************************************************
+.L8CE7
+
+ EQUB 0                 ; ???
+                        ;
+                        ; This variable shares the same memory location as
+                        ; keyToScan
 
 .L8CE8
 
- EQUB 0
+ EQUB 0                 ; ???
 
  EQUB $00, $00          ; These bytes appear to be unused
 
-; ******************************************************************************
-;
-;       Name: characterOSWRCH
-;       Type: Variable
-;   Category: Text
-;    Summary: The character we are writing in the HandleOSWRCH routine
-;
-; ******************************************************************************
-
 .characterOSWRCH
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: xStoreOS
-;       Type: Variable
-;   Category: Text
-;    Summary: Temporary storage for X so it can be preserved through calls to
-;             OSWRCH and OSRDCH
-;
-; ******************************************************************************
+ EQUB 0                 ; The character being written in the HandleOSWRCH routine
 
 .xStoreOS
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: yStoreOS
-;       Type: Variable
-;   Category: Text
-;    Summary: Temporary storage for Y so it can be preserved through calls to
-;             OSWRCH and OSRDCH
-;
-; ******************************************************************************
+ EQUB 0                 ; Temporary storage for X so it can be preserved through
+                        ; calls to OSWRCH and OSRDCH
 
 .yStoreOS
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: L8CEE
-;       Type: Variable
-;   Category: Text
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB 0                 ; Temporary storage for Y so it can be preserved through
+                        ; calls to OSWRCH and OSRDCH
 
 .L8CEE
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: lowerCaseMask
-;       Type: Variable
-;   Category: Text
-;    Summary: A mask to apply to a key number to convert it into the index for
-;             the lower case ASCII character in the keyNumberToASCII table
-;
-; ******************************************************************************
+ EQUB 0                 ; ???
 
 .lowerCaseMask
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: previousKeyPress
-;       Type: Variable
-;   Category: Text
-;    Summary: The key number of the key that was pressed and returned by the
-;             previous call to OSRDCH
-;
-; ******************************************************************************
+ EQUB 0                 ; A mask to apply to a key number to convert it into the
+                        ; index for the lower case ASCII character in the
+                        ; keyNumberToASCII table
 
 .previousKeyPress
 
- EQUB 0
+ EQUB 0                 ; The key number of the key that was pressed and
+                        ; returned by the previous call to OSRDCH
 
 ; ******************************************************************************
 ;
@@ -36796,199 +36616,95 @@
 
 ; ******************************************************************************
 ;
-;       Name: L8E80
-;       Type: Variable
+;       Name: Sound variables
+;       Type: Workspace
+;    Address: $8E80 to $8EBA
 ;   Category: Sound
-;    Summary: ???
+;    Summary: Variables used to implement the BBC Micro's OSWORD 7 sound routine
 ;
 ; ******************************************************************************
 
 .L8E80
 
- EQUB 0, 0
+ EQUB 0                 ; ???
 
-; ******************************************************************************
-;
-;       Name: L8E82
-;       Type: Variable
-;   Category: Sound
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB $00               ; This byte appears to be unused
 
 .L8E82
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: L8E83
-;       Type: Variable
-;   Category: Sound
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB 0                 ; ???
 
 .L8E83
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: L8E84
-;       Type: Variable
-;   Category: Sound
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB 0                 ; ???
 
 .L8E84
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: L8E85
-;       Type: Variable
-;   Category: Sound
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB 0                 ; ???
 
 .L8E85
 
- EQUB 0
-
-; ******************************************************************************
-;
-;       Name: L8E86
-;       Type: Variable
-;   Category: Sound
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB 0                 ; ???
 
 .L8E86
 
- EQUB 0, 0, 0, 0
+ EQUB 0, 0, 0           ; ???
 
-; ******************************************************************************
-;
-;       Name: L8E8A
-;       Type: Variable
-;   Category: Sound
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB $00               ; This byte appears to be unused
 
 .L8E8A
 
- EQUB 0, 0, 0, 0
+ EQUB 0, 0, 0           ; ???
 
-; ******************************************************************************
-;
-;       Name: L8E8E
-;       Type: Variable
-;   Category: Sound
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB $00               ; This byte appears to be unused
 
 .L8E8E
 
- EQUB 0, 0, 0, 0
+ EQUB 0, 0, 0           ; ???
 
-; ******************************************************************************
-;
-;       Name: L8E92
-;       Type: Variable
-;   Category: Sound
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB $00               ; This byte appears to be unused
 
 .L8E92
 
- EQUB 0, 0, 0, 0
+ EQUB 0, 0, 0           ; ???
 
-; ******************************************************************************
-;
-;       Name: L8E96
-;       Type: Variable
-;   Category: Sound
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB $00               ; This byte appears to be unused
 
 .L8E96
 
- EQUB $FF, $FF, $FF, $FF
+ EQUB $FF, $FF, $FF     ; ???
 
-; ******************************************************************************
-;
-;       Name: L8E9A
-;       Type: Variable
-;   Category: Sound
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB $FF               ; This byte appears to be unused
 
 .L8E9A
 
- EQUB 0, 0, 0, 0
+ EQUB 0, 0, 0           ; ???
 
-; ******************************************************************************
-;
-;       Name: L8E9E
-;       Type: Variable
-;   Category: Sound
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB $00               ; This byte appears to be unused
 
 .L8E9E
 
- EQUB 0, 0, 0, 0
+ EQUB 0, 0, 0           ; ???
 
-; ******************************************************************************
-;
-;       Name: L8EA2
-;       Type: Variable
-;   Category: Sound
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB $00               ; This byte appears to be unused
 
 .L8EA2
 
- EQUB 0, 0, 0, 0
+ EQUB 0, 0, 0           ; ???
 
-; ******************************************************************************
-;
-;       Name: L8EA6
-;       Type: Variable
-;   Category: Sound
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB $00               ; This byte appears to be unused
 
 .L8EA6
 
- EQUB 0, 0, 0, 0
+ EQUB 0, 0, 0           ; ???
 
-; ******************************************************************************
-;
-;       Name: L8EAA
-;       Type: Variable
-;   Category: Sound
-;    Summary: ???
-;
-; ******************************************************************************
+ EQUB $00               ; This byte appears to be unused
 
 .L8EAA
 
- EQUB 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
+ EQUB 0, 0, 0, 0, 0, 0  ; ???
  EQUB 0, 0, 0, 0, 0, 0
+ EQUB 0, 0, 0, 0, 0
 
 ; ******************************************************************************
 ;
@@ -41916,11 +41632,11 @@
 
 .sightsByteAddrLo
 
- EQUB $00, $00          ; These values are workspace noise and have no meaning
- EQUB $00, $00          ;
- EQUB $00, $04          ; They actually contain part of the BBC Micro BASIC II
- EQUB $E5, $2A          ; ROM, from address $9CC6 to $9CCC
- EQUB $85, $2A
+ EQUB $00, $00          ; These values are workspace noise left over from the
+ EQUB $00, $00          ; assembly process
+ EQUB $00, $04          ;
+ EQUB $E5, $2A          ; They actually contain part of the BBC Micro BASIC II
+ EQUB $85, $2A          ; ROM, from address $9CC6 to $9CCC
  EQUB $C8, $B1
 
 ; ******************************************************************************
@@ -42131,10 +41847,11 @@
 
 .enemyYawStep
 
- EQUB $D4, $9D          ; These values are workspace noise and have no meaning
- EQUB $4C, $0E          ;
- EQUB $8C, $A8          ; They actually contain part of the BBC Micro BASIC II
- EQUB $F0, $FA          ; ROM, from address $9D37 to $9D3E
+ EQUB $D4, $9D          ; These values are workspace noise left over from the
+ EQUB $4C, $0E          ; assembly process
+ EQUB $8C, $A8          ;
+ EQUB $F0, $FA          ; They actually contain part of the BBC Micro BASIC II
+                        ; ROM, from address $9D37 to $9D3E
 
  EQUB $30, $DF, $A5, $2D, $C5, $2C, $D0, $D6    ; These bytes appear to be
  EQUB $A8, $F0, $04, $C9, $FF, $D0, $CF, $45    ; unused and contain workspace
