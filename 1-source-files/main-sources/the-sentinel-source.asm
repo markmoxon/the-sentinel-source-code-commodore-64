@@ -35597,27 +35597,27 @@
 
 ; ******************************************************************************
 ;
-;       Name: L8A69
+;       Name: multiByteVDU
 ;       Type: Variable
 ;   Category: Text
 ;    Summary: ???
 ;
 ; ******************************************************************************
 
-.L8A69
+.multiByteVDU
 
  EQUB 0
 
 ; ******************************************************************************
 ;
-;       Name: L8A6A
+;       Name: multiByteVDUCount
 ;       Type: Variable
 ;   Category: Text
 ;    Summary: ???
 ;
 ; ******************************************************************************
 
-.L8A6A
+.multiByteVDUCount
 
  EQUB 0
 
@@ -35641,17 +35641,37 @@
  STY yStoreOS           ; Store Y in yStoreOS so it can be preserved across
                         ; calls to OSWRCH
 
- LDA L8A69              ; ???
- BNE wrch1
- LDA characterOSWRCH
- JMP wrch11
+ LDA multiByteVDU       ; Set A to the value of multiByteVDU, which will be
+                        ; non-zero if we are in the process of writing a
+                        ; multi-byte VDU command (in which case it will contain
+                        ; the first byte of the VDU command, i.e. the command
+                        ; number)
+
+ BNE wrch1              ; If A is non-zero then jump to wrch1 to handle the
+                        ; in-progress multi-byte VDU command
+
+ LDA characterOSWRCH    ; Set A to the character we want to write
+
+ JMP wrch11             ; Jump to wrch11 to print the character
 
 .wrch1
 
- INC L8A6A
- CMP #$19
- BNE wrch3
- LDA L8A6A
+                        ; If we get here then we are in the process of writing a
+                        ; multi-byte VDU command and A contains the first byte
+                        ; of the VDU command, i.e. the command number
+
+ INC multiByteVDUCount  ; Increment the value of multiByteVDUCount to indicate
+                        ; that we are about to write a new argument for the
+                        ; in-progress multi-byte VDU command
+
+ CMP #25                ; If this is not a VDU 25 command (move the graphics
+ BNE wrch3              ; cursor), jump to wrch3 to keep checking
+
+                        ; If we get here then we are in the process of writing a
+                        ; VDU 25 command of the form VDU 25, n, x; y; (where the
+                        ; semicolon indicates a 16-bit value)
+
+ LDA multiByteVDUCount  ; ???
  CMP #5
  BNE wrch2
  LDA characterOSWRCH
@@ -35660,13 +35680,17 @@
 
 .wrch2
 
- JMP wrch29
+ JMP wrch29             ; Jump to wrch29 to return from the OSWRCH call
 
 .wrch3
 
- CMP #$1F
- BNE wrch5
- LDA L8A6A
+ CMP #31                ; If this is not a VDU 31 command (move the text
+ BNE wrch5              ; cursor), jump to wrch5 to keep checking
+
+                        ; If we get here then we are in the process of writing a
+                        ; VDU 31 command of the form VDU 31, x, y
+
+ LDA multiByteVDUCount  ; ???
  CMP #2
  BEQ wrch4
  LDA characterOSWRCH
@@ -35682,9 +35706,13 @@
 
 .wrch5
 
- CMP #$12
- BNE wrch8
- LDA L8A6A
+ CMP #18                ; If this is not a VDU 18 command (set the background
+ BNE wrch8              ; colour), jump to wrch8 to keep checking
+
+                        ; If we get here then we are in the process of writing a
+                        ; VDU 18 command of the form VDU 18, c, n
+
+ LDA multiByteVDUCount
  CMP #1
  BEQ wrch10
  LDX characterOSWRCH
@@ -35715,8 +35743,12 @@
 
 .wrch8
 
- CMP #$11
- BNE wrch9
+ CMP #17                ; If this is not a VDU 17 command (set text background
+ BNE wrch9              ; colour, jump to wrch9 to keep checking
+
+                        ; If we get here then we are in the process of writing a
+                        ; VDU 17 command of the form VDU 17, c
+
  LDA characterOSWRCH
  AND #$7F
  TAX
@@ -35730,29 +35762,44 @@
 .wrch9
 
  LDA #0
- STA L8A69
+ STA multiByteVDU
 
 .wrch10
 
- JMP wrch29
+ JMP wrch29             ; Jump to wrch29 to return from the OSWRCH call
 
 .wrch11
 
- CMP #$1F
- BEQ wrch12
- CMP #$12
- BEQ wrch12
- CMP #$19
- BEQ wrch12
- CMP #$11
- BNE wrch13
+                        ; We get here when multiByteVDU is zero and A contains the
+                        ; character we want to write
+
+ CMP #31                ; If this is a VDU 31 command (move the text cursor),
+ BEQ wrch12             ; jump to wrch12
+
+ CMP #18                ; If this is a VDU 18 command (set the background
+ BEQ wrch12             ; colour), jump to wrch12
+
+ CMP #25                ; If this is a VDU 25 command (move the graphics
+ BEQ wrch12             ; cursor), jump to wrch12
+
+ CMP #17                ; If this is not a VDU 17 command (set text background
+ BNE wrch13             ; colour, jump to wrch13
 
 .wrch12
 
- STA L8A69
- LDA #0
- STA L8A6A
- JMP wrch29
+                        ; If we get here then we are writing the first byte of
+                        ; a VDU 17, 18, 25 or 31 command
+
+ STA multiByteVDU       ; Store the first byte of the VDU command (i.e. the
+                        ; non-zero command number) in multiByteVDU, so we can
+                        ; pick up the arguments to the command on the next call
+                        ; to OSWRCH
+
+ LDA #0                 ; Set multiByteVDUCount = 0 to indicate that we haven't
+ STA multiByteVDUCount  ; yet received any arguments of the multi-byte VDU
+                        ; command
+
+ JMP wrch29             ; Jump to wrch29 to return from the OSWRCH call
 
 .wrch13
 
@@ -35768,7 +35815,8 @@
 .wrch14
 
  STA xTextCursor
- JMP wrch29
+
+ JMP wrch29             ; Jump to wrch29 to return from the OSWRCH call
 
 .wrch15
 
@@ -35789,14 +35837,15 @@
 
 .wrch17
 
- JMP wrch29
+ JMP wrch29             ; Jump to wrch29 to return from the OSWRCH call
 
 .wrch18
 
  CMP #$0A
  BNE wrch19
  JSR PrintLineFeed
- JMP wrch29
+
+ JMP wrch29             ; Jump to wrch29 to return from the OSWRCH call
 
 .wrch19
 
@@ -35804,7 +35853,8 @@
  BNE wrch20
  LDA #0
  STA xTextCursor
- JMP wrch29
+
+ JMP wrch29             ; Jump to wrch29 to return from the OSWRCH call
 
 .wrch20
 
@@ -35819,7 +35869,8 @@
  STA L8CE4
  LDA L8CB1
  STA L8CE3
- JMP wrch29
+
+ JMP wrch29             ; Jump to wrch29 to return from the OSWRCH call
 
 .wrch21
 
@@ -35835,7 +35886,7 @@
 
 .wrch22
 
- JMP wrch29
+ JMP wrch29             ; Jump to wrch29 to return from the OSWRCH call
 
 .wrch23
 
@@ -35853,13 +35904,15 @@
  STA L8CB0
  LDA #8
  JSR HandleOSWRCH
- JMP wrch29
+
+ JMP wrch29             ; Jump to wrch29 to return from the OSWRCH call
 
 .wrch24
 
  CMP #$80
  BCC wrch25
- JMP wrch29
+
+ JMP wrch29             ; Jump to wrch29 to return from the OSWRCH call
 
 .wrch25
 
