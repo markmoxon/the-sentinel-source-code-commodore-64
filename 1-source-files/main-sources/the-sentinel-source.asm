@@ -1601,9 +1601,10 @@
  SKIP 1                 ; The y-coordinate of the sights to use when positioning
                         ; the sights sprite (in the range 0 to 256)
 
-.L009D
+.pixelByteToDither
 
- SKIP 1                 ; ???
+ SKIP 1                 ; A random pixel byte in a character row in the screen
+                        ; buffer to use when dithering an object to the screen
 
 .L009E
 
@@ -1617,13 +1618,27 @@
 
  SKIP 2                 ; ???
 
-.randomGenerator2
+.randomGenerator2p1
 
- SKIP 2                 ; ???
+ SKIP 1                 ; The middle byte of the 24-bit generator in
+                        ; randomGenerator2(2 1 0) that's used when dithering
+                        ; the screen buffer onto the screen
+                        ;
+                        ; randomGenerator2p1 is effectively randomGenerator2+1
+
+.randomGenerator2p2
+
+ SKIP 1                 ; The high byte of the 24-bit generator in
+                        ; randomGenerator2(2 1 0) that's used when dithering
+                        ; the screen buffer onto the screen
+                        ;
+                        ; randomGenerator2p2 is effectively randomGenerator2+2
 
 .shiftGenerator2
 
- SKIP 3                 ; ???
+ SKIP 3                 ; The shifted random generator in shiftGenerator2(2 1 0)
+                        ; that's used when dithering the screen buffer onto the
+                        ; screen
 
 .angle1LoAddr
 
@@ -3100,10 +3115,7 @@
                         ; the sights, relative to the top-left corner of the
                         ; character block containing the top of the sights
 
-.pixelByteToDither
-
- EQUB 0                 ; A random pixel byte in a character row in the screen
-                        ; buffer to use when dithering an object to the screen
+ EQUB $00               ; This byte appears to be unused
 
 .doNotCheckSecret
 
@@ -11041,7 +11053,7 @@
 
  LDX #1                 ; Otherwise we are not currently applying the music
  JSR FlushBuffer        ; sound effect, so call the FlushBuffer routine with
-                        ; X = 1 to flush the sound channel 2 buffer ???
+                        ; X = 1 to flush the sound channel 1 buffer
 
 .pdra5
 
@@ -12380,14 +12392,14 @@
                         ; In each case we make an error sound and return from
                         ; the subroutine
 
- LDA #170               ; Set the third parameter of sound data block #3 (the
- STA soundData+44       ; pitch) to 170 ???
+ LDA #170               ; Set the fifth parameter of sound data block #5 (the
+ STA soundData+44       ; pitch) to 170
 
  LDA #5                 ; Make sound #5 (ping)
  JSR MakeSound
 
- LDA #144               ; Set the third parameter of sound data block #3 (the
- STA soundData+44       ; pitch) to 144 ???
+ LDA #144               ; Set the fifth parameter of sound data block #5 (the
+ STA soundData+44       ; pitch) to 144
 
  SEC                    ; Set the C flag to denote that no object has been added
                         ; or removed by the routine
@@ -28728,8 +28740,8 @@
 
 .musi1
 
- STA soundData+28       ; Set the third parameter of sound data block #2 to A,
-                        ; to set the pitch ???
+ STA soundData+28       ; Set the fifth parameter of sound data block #3 to A,
+                        ; to set the pitch
 
  LDA noteCounter        ; Set soundCounter to the note duration so the note
  STA soundCounter       ; plays for the correct amount of time
@@ -28745,15 +28757,13 @@
                         ; All we need to do is ensure that the three notes can
                         ; play together, which is what we do next
 
- LDA soundData+24       ; Set A to the first parameter of sound data block #2,
-                        ; which contains the channel ???
+ LDA soundData+24       ; Set A to the first parameter of sound data block #3,
+                        ; which contains the channel
                         ;
-                        ; This is in the form $1x for sound channel x, and it
-                        ; starts out at $12 for channel 2 ???
+                        ; This is in the range 0 to 2, and it starts out at 1
                         ;
-                        ; Channels 1 to 3 are for tones, so we work our way
-                        ; through channels $11 to $13, playing each note on the
-                        ; next channel number ???
+                        ; We work our way through channels 0 to 2, playing each
+                        ; note on the next channel number
                         ;
                         ; This plays the music with the last three notes being
                         ; sustained, which lets us play three-note chords as
@@ -28770,8 +28780,8 @@
 
 .musi2
 
- STA soundData+24       ; Set the first parameter of sound data block #2 to A,
-                        ; which sets the channel ???
+ STA soundData+24       ; Set the first parameter of sound data block #3 to A,
+                        ; which sets the channel
 
  LDA #3                 ; Make sound #3 (music), which plays the next note of
  JMP MakeSound          ; music, returning from the subroutine using a tail call
@@ -28899,7 +28909,8 @@
  BCC psou1              ; jump to psou1 to return from the subroutine without
                         ; making a sound
 
- STY soundData+52       ; ???
+ STY soundData+52       ; Set the fifth parameter of sound data block #6 (the
+                        ; pitch) to Y
 
  LDA #6                 ; Make sound #6 (game over)
  JSR MakeSound
@@ -33989,7 +34000,8 @@
 ;       Name: colour2
 ;       Type: Variable
 ;   Category: Graphics
-;    Summary: ???
+;    Summary: Storage for the physical colour number when setting the palette in
+;             the SetColourPalette routine
 ;
 ; ******************************************************************************
 
@@ -34133,40 +34145,64 @@
 
 .dith4
 
- LDA L87B0              ; ???
- STA shiftGenerator2
+                        ; The following code is exactly like the GetRandomNumber
+                        ; routine, but it uses a different set of variables for
+                        ; the two generators
+                        ;
+                        ; Let's call these variables randomGenerator2(2 1 0) and
+                        ; shiftGenerator2(2 1 0)
+                        ;
+                        ; Note that randomGenerator2(2 1 0) is actually spread
+                        ; across three addresses, like this:
+                        ;
+                        ;   (randomGenerator2p2 randomGenerator2p1 randomGenerator2)
+                        ;
+                        ; If you think of "randomGenerator2p" as a shorthand for
+                        ; "randomGenerator2+" then it should make more sense
+                        ;
+                        ; The shiftGenerator2(2 1 0) variable is stored normally
+                        ; in three consecutive bytes in zero page
 
- LDA randomGenerator2   ; A bit like of GetRandomNumber
+ LDA randomGenerator2   ; Set shiftGenerator2(2 1 0) = randomGenerator2(2 1 0)
+ STA shiftGenerator2
+ LDA randomGenerator2p1   
  STA shiftGenerator2+1
- LDA randomGenerator2+1
+ LDA randomGenerator2p2
  STA shiftGenerator2+2
 
- ASL shiftGenerator2    ; Shift shiftGenerator(2 1 0) left by two places
+ ASL shiftGenerator2    ; Shift shiftGenerator2(2 1 0) left by two places
  ROL shiftGenerator2+1
  ROL shiftGenerator2+2
  ASL shiftGenerator2
  ROL shiftGenerator2+1
  ROL shiftGenerator2+2
 
- LDA L87B0
- CLC
- ADC shiftGenerator2
- STA L87B0
- LDA randomGenerator2
+ LDA randomGenerator2   ; Set randomGenerator2(2 1 0) += shiftGenerator2(2 1 0)
+ CLC                    ;
+ ADC shiftGenerator2    ; This also sets A to byte #2 of randomGenerator2, so we
+ STA randomGenerator2   ; can use this as the next random number
+ LDA randomGenerator2p1
  ADC shiftGenerator2+1
- STA randomGenerator2
- LDA randomGenerator2+1
+ STA randomGenerator2p1
+ LDA randomGenerator2p2
  ADC shiftGenerator2+2
- STA randomGenerator2+1
+ STA randomGenerator2p2
 
-; End GetRandomNumber
+ TAX                    ; Set X to the next random number
 
- TAX
- LDY randomGenerator2
- STY ditherRandom
+ LDY randomGenerator2p1 ; Set ditherRandom to the second byte of the random
+ STY ditherRandom       ; number generator, so this is also a random number
 
- CLC
- ADC L009D
+ CLC                    ; Set A = A + pixelByteToDither
+ ADC pixelByteToDither  ;
+                        ; This sets A to a random value in the range 0 to 255
+                        ; that's unlikely to be the same as pixelByteToDither,
+                        ; which is the pixel byte that we dithered last time we
+                        ; were here
+                        ;
+                        ; We don't care that pixelByteToDither isn't initialised
+                        ; outside of the reset routine, as we want this to be
+                        ; random
 
  AND bitMaskDither      ; We set bitMaskDither above to a bit mask that has a
                         ; matching number of leading zeroes as the number of
@@ -34187,8 +34223,11 @@
 
 .dith5
 
- STA L009D              ; ???
- TXA
+ STA pixelByteToDither  ; Set pixelByteToDither to the result in A, which is a
+                        ; valid pixel byte number within the range of the pixel
+                        ; bytes in the screen buffer row
+
+ TXA                    ; ???
  LSR ditherRandom
  ROL A
  ROL A
@@ -34210,7 +34249,7 @@
  LSR A
  STA L009E
  TAX
- LDA L009D
+ LDA pixelByteToDither
  ASL A
  ASL A
  ASL A
@@ -34224,7 +34263,7 @@
  PLP
  ADC bufferRowAddrHi,X
  STA fromAddr+1
- LDA L009D
+ LDA pixelByteToDither
  CLC
  ADC xCharacterOffset
  CMP #$28
@@ -34322,14 +34361,15 @@
 
 ; ******************************************************************************
 ;
-;       Name: L87B0
+;       Name: randomGenerator2 
 ;       Type: Variable
 ;   Category: Screen buffer
-;    Summary: ???
+;    Summary: The low byte of the 24-bit generator in randomGenerator2(2 1 0)
+;             that's used when dithering the screen buffer onto the screen
 ;
 ; ******************************************************************************
 
-.L87B0
+.randomGenerator2
 
  EQUB 1
 
@@ -34928,8 +34968,9 @@
  STA soundEffect        ; that this is music and should therefore be processed
                         ; using the ProcessMusic routine
 
- LDA #1                 ; ???
- STA soundData+24
+ LDA #1                 ; Set the first parameter of sound data block #3 (the
+ STA soundData+24       ; channel) to 1, so the first note we play will be on
+                        ; channel 1
 
  RTS                    ; Return from the subroutine
 
@@ -36581,10 +36622,11 @@
  STY osword7Block+1     ; block in (Y X)
 
  LDY #0                 ; Set X to the first byte in the parameter block, which
- LDA (osword7Block),Y   ; contains the voice number ???
+ LDA (osword7Block),Y   ; contains the channel number
  TAX
 
- STA L8E83              ; ???
+ STA soundChannel       ; Store the channel number in soundChannel so we can
+                        ; retrieve it later
 
  LDA #$80
  STA L8E96,X
@@ -36641,7 +36683,7 @@
  LDY #1
  LDA (osword7Block),Y
  STA SID+$04,X
- LDX L8E83
+ LDX soundChannel
  LDY #1
  LDA (osword7Block),Y
  AND #$FE
@@ -36675,7 +36717,7 @@
  INY
  DEC L8E84
  BNE make3
- LDX L8E83
+ LDX soundChannel
  LDA L8EBE,X
  STA L8E96,X
 
@@ -36706,9 +36748,10 @@
 
  EQUB 0                 ; ???
 
-.L8E83
+.soundChannel
 
- EQUB 0                 ; ???
+ EQUB 0                 ; The channel of the sound being made by the current
+                        ; OSWORD 7 call
 
 .L8E84
 
@@ -36878,6 +36921,12 @@
 ;       Type: Subroutine
 ;   Category: Sound
 ;    Summary: ???
+;
+; ------------------------------------------------------------------------------
+;
+; Arguments:
+;
+;   A                   ???
 ;
 ; ******************************************************************************
 
@@ -46234,20 +46283,45 @@
 ;       Name: soundData
 ;       Type: Variable
 ;   Category: Sound
-;    Summary: ???
+;    Summary: OSWORD blocks for making the various game sounds
+;
+; ------------------------------------------------------------------------------
+;
+; Byte #0: Channel (0 to 2)
+;
+; Byte #1: ???
+;
+; Byte #2: ???
+;
+; Byte #3: ???
+;
+; Byte #4: Pitch
+;
+; Byte #5: ???
+;
+; Byte #6: ???
+;
+; Byte #7: ???
 ;
 ; ******************************************************************************
 
 .soundData
 
- EQUB $00, $81, $94, $00, $30, $A8, $0C, $80
- EQUB $00, $41, $94, $00, $1E, $A1, $0C, $80
- EQUB $00, $81, $DF, $E0, $64, $08, $FF, $80
- EQUB $01, $21, $0B, $2B, $22, $08, $3E, $00
- EQUB $01, $21, $DA, $8B, $22, $08, $14, $07
- EQUB $02, $41, $08, $00, $90, $08, $14, $0E
- EQUB $00, $81, $02, $00, $9A, $98, $01, $80
- EQUB $99, $00, $06, $A5, $19, $48, $A5, $1A
+ EQUB $00, $81, $94, $00, $30, $A8, $0C, $80    ; Sound data block #0: 0 to 7
+
+ EQUB $00, $41, $94, $00, $1E, $A1, $0C, $80    ; Sound data block #1: 8 to 15
+
+ EQUB $00, $81, $DF, $E0, $64, $08, $FF, $80    ; Sound data block #2: 16 to 23
+
+ EQUB $01, $21, $0B, $2B, $22, $08, $3E, $00    ; Sound data block #3: 24 to 31
+
+ EQUB $01, $21, $DA, $8B, $22, $08, $14, $07    ; Sound data block #4: 32 to 39
+
+ EQUB $02, $41, $08, $00, $90, $08, $14, $0E    ; Sound data block #5: 40 to 47
+
+ EQUB $00, $81, $02, $00, $9A, $98, $01, $80    ; Sound data block #6: 48 to 55
+
+ EQUB $99, $00, $06, $A5, $19, $48, $A5, $1A    ; Sound data block #7: 56 to 63
 
 ; ******************************************************************************
 ;
