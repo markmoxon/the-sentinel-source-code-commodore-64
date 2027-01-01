@@ -28494,7 +28494,7 @@
  ASL A                  ;
  ASL A                  ; starting with the low byte in X
  ADC #LO(soundData)
- TAX                    
+ TAX
 
  LDA #7                 ; Set A = 7 for the OSWORD command to make a sound
 
@@ -31351,17 +31351,17 @@
                         ; like this, where a dot is transparent and the numbers
                         ; 1 and 2 correspond to two different colours:
                         ;
-                        ;   00-02   . . . .  . 2 . .  . . . . 
-                        ;   03-05   . . . .  . 1 . .  . . . . 
-                        ;   06-08   . . . .  . 2 . .  . . . . 
-                        ;   09-0B   . . . .  . 1 . .  . . . . 
-                        ;   0C-0E   . . . .  . 2 . .  . . . . 
+                        ;   00-02   . . . .  . 2 . .  . . . .
+                        ;   03-05   . . . .  . 1 . .  . . . .
+                        ;   06-08   . . . .  . 2 . .  . . . .
+                        ;   09-0B   . . . .  . 1 . .  . . . .
+                        ;   0C-0E   . . . .  . 2 . .  . . . .
                         ;   0F-11   2 1 2 1  2 1 2 1  2 1 2 .
-                        ;   12-14   . . . .  . 2 . .  . . . . 
-                        ;   15-17   . . . .  . 1 . .  . . . . 
-                        ;   18-1A   . . . .  . 2 . .  . . . . 
-                        ;   1B-1D   . . . .  . 1 . .  . . . . 
-                        ;   1E-20   . . . .  . 2 . .  . . . . 
+                        ;   12-14   . . . .  . 2 . .  . . . .
+                        ;   15-17   . . . .  . 1 . .  . . . .
+                        ;   18-1A   . . . .  . 2 . .  . . . .
+                        ;   1B-1D   . . . .  . 1 . .  . . . .
+                        ;   1E-20   . . . .  . 2 . .  . . . .
                         ;
                         ; The numbers down the left side correspond to the byte
                         ; numbers within the sprite definition (sprites have
@@ -34153,9 +34153,11 @@
                         ; shiftGenerator2(2 1 0)
                         ;
                         ; Note that randomGenerator2(2 1 0) is actually spread
-                        ; across three addresses, like this:
+                        ; across three addresses:
                         ;
-                        ;   (randomGenerator2p2 randomGenerator2p1 randomGenerator2)
+                        ;   * High byte: randomGenerator2p2
+                        ;   * Middle byte: randomGenerator2p1
+                        ;   * Low byte: randomGenerator2
                         ;
                         ; If you think of "randomGenerator2p" as a shorthand for
                         ; "randomGenerator2+" then it should make more sense
@@ -34165,7 +34167,7 @@
 
  LDA randomGenerator2   ; Set shiftGenerator2(2 1 0) = randomGenerator2(2 1 0)
  STA shiftGenerator2
- LDA randomGenerator2p1   
+ LDA randomGenerator2p1
  STA shiftGenerator2+1
  LDA randomGenerator2p2
  STA shiftGenerator2+2
@@ -34361,7 +34363,7 @@
 
 ; ******************************************************************************
 ;
-;       Name: randomGenerator2 
+;       Name: randomGenerator2
 ;       Type: Variable
 ;   Category: Screen buffer
 ;    Summary: The low byte of the 24-bit generator in randomGenerator2(2 1 0)
@@ -35770,8 +35772,8 @@
 
 .wrch11
 
-                        ; We get here when multiByteVDU is zero and A contains the
-                        ; character we want to write
+                        ; We get here when multiByteVDU is zero and A contains
+                        ; the character we want to write
 
  CMP #31                ; If this is a VDU 31 command (move the text cursor),
  BEQ wrch12             ; jump to wrch12
@@ -36197,7 +36199,8 @@
 
 .characterOSWRCH
 
- EQUB 0                 ; The character being written in the HandleOSWRCH routine
+ EQUB 0                 ; The character being written in the HandleOSWRCH
+                        ; routine
 
 .xStoreOS
 
@@ -36284,7 +36287,7 @@
 ;                         * Bits 0-2 = column number on the keyboard matrix
 ;
 ;                         * Bits 3-5 = row number on the keyboard matrix
-;                       
+;
 ; ------------------------------------------------------------------------------
 ;
 ; Returns:
@@ -36623,9 +36626,9 @@
 
  LDA #0                 ; Set characterFont(1 0) =   characterFont * 8
  ASL characterFont      ;                          + bbcMicroFont(1 0) - (1 0)
- ROL A                  
- ASL characterFont      
- ROL A                  
+ ROL A
+ ASL characterFont
+ ROL A
  ASL characterFont
  ROL A
  CLC
@@ -38834,7 +38837,7 @@
                         ; the unscrolled screen)
 
  JMP strp3              ; Jump into the main loop at strp3 to start the
-                        ; calculation from raster line A and character set X = 0,
+                        ; calculation from raster line A and character set X,
                         ; with X iterating through 0, 4, 3, 2 and 1
 
 .strp1
@@ -39516,8 +39519,8 @@
 
 .soff3
 
- STA xCharacterOffset   ; Store the value of A in xCharacterOffset, so we have the
-                        ; following:
+ STA xCharacterOffset   ; Store the value of A in xCharacterOffset, so we have
+                        ; the following:
                         ;
                         ;   * Pan right (so screen moves left):
                         ;     xCharacterOffset = (xScreenOffset + 39) mod 40
@@ -39639,8 +39642,8 @@
 
 .soff8
 
- STA yCharacterOffset   ; Store the value of A in yCharacterOffset, so we have the
-                        ; following:
+ STA yCharacterOffset   ; Store the value of A in yCharacterOffset, so we have
+                        ; the following:
                         ;
                         ;   * Pan up (so screen moves down):
                         ;     yCharacterOffset = yScreenOffset
@@ -41214,7 +41217,7 @@
  ROL xSightsSpriteHi
 
  CLC                    ; Set the following:
- ADC #14                ;                         
+ ADC #14                ;
                         ;   (xSightsSpriteHi A) = (xSightsSpriteHi A) + 14
                         ;                       = (xSightsSprite * 2) + 14
                         ;                       = (xSightsSprite + 7) * 2
@@ -41554,7 +41557,7 @@
                         ;
                         ;   screenStrip4 + (4 * 240)
                         ;
-                        ; So that's what we use 
+                        ; So that's what we use
 
  LDX #40                ; Set X to use as the character number to insert into
                         ; screen memory, which iterates from 40 to 79
@@ -41591,7 +41594,7 @@
 ;       Type: Subroutine
 ;   Category: Graphics
 ;    Summary: Set the 1000 bytes of colour RAM at $D800 to the colour in A, to
-;             define logical colour 3 in multicolour text mode 
+;             define logical colour 3 in multicolour text mode
 ;
 ; ******************************************************************************
 
@@ -46839,7 +46842,7 @@
 
 .yStoreUpCharacter
 
- EQUB 0      
+ EQUB 0
 
 ; ******************************************************************************
 ;
